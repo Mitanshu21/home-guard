@@ -159,7 +159,9 @@ Real, measured in a Linux cloud machine (Intel Xeon 2.3 GHz, 4 threads, CPU only
 | Replay of the 17 s demo clip | Climbing alert at 3.6 s (the dog lands on the table at 2.6 s; wait 1 s), danger alert at 7.2 s, chewing alert at 13.2 s; no alert while the dog only walks past |
 | YOLO26n speed at 640×360 | 19.6 ms per frame on that CPU |
 
-Not tested: the detector Docker image build (the test machine's network blocked the Debian package mirror; its steps were run natively instead), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers, more than one camera at once, live video playback in a desktop browser (the headless browser used for screenshots has no H.264), and the GitHub Actions workflow before its first run.
+The first GitHub Actions run passed every job, including all three Docker image builds.
+
+Not tested: running the detector as a container (its image builds in CI, but the test machine's network blocked the Debian package mirror, so the detector ran natively against the Docker stack), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers, more than one camera at once, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
 
 ## Limits
 

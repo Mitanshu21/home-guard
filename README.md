@@ -4,9 +4,18 @@
 
 > **A baby alert is a helper, not a replacement for supervision.** It can miss things (see [Limits](#limits)). Never leave a baby unattended because this is running.
 
-![Detection demo](docs/demo/detection-demo.gif)
+<table>
+<tr>
+<td width="44%"><img src="docs/demo/pexels-cat-chair.gif" alt="A cat on a chair seat raises a climbing alert, then jumps to the floor"></td>
+<td><img src="docs/demo/pexels-child-stairs.gif" alt="A young child climbing stairs raises a danger alert"></td>
+</tr>
+<tr>
+<td><sub><b>Climbing:</b> the alert fires once the cat has stood on the chair seat for 1 s. Nothing fires while it walks on the floor.</sub></td>
+<td><sub><b>Danger zone:</b> the alert fires at 6.2 s, near the top of the stairs. Most likely the child was too big in the frame to count as a baby before that, the kind of miss the <a href="#accuracy-test">accuracy test</a> found.</sub></td>
+</tr>
+</table>
 
-<sub>Real output of home-guard's detector (`homeguard-detector replay`) on a **synthetic clip**: a public-domain dog photo ([darknet `data/dog.jpg`](https://github.com/pjreddie/darknet/blob/master/data/dog.jpg), YOLO licence: "Darknet is public domain") moved over a drawn room. Boxes, zones, confidence and alert banners are drawn by the same code that annotates live cameras.</sub>
+<sub>Real output of `homeguard-detector replay` with YOLO26n on two free Pexels videos, shortened and shrunk: <a href="https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/">ginger cat on a chair</a> and <a href="https://www.pexels.com/video/a-kid-running-upstairs-4555394/">kid running upstairs</a>, both under the <a href="https://www.pexels.com/license/">Pexels licence</a>. Zones are the ones in <a href="eval/clips.json">eval/clips.json</a>. Measured on 11 such clips: climbing alerts were right 4 times out of 5 and caught 5 of 6 real climbs; danger alerts were right 1 of 1 and caught 1 of 2. That sample is small; details in <a href="#accuracy-test">Accuracy test</a>.</sub>
 
 ## What it detects
 
@@ -17,6 +26,14 @@
 | **Alert** | Critical, urgent push | Warning (critical for babies) | Critical, urgent push |
 
 Works with Tapo and other RTSP cameras, and with old Android phones and iPhones, through a free IP camera app or just the phone's browser. Every alert carries an annotated snapshot. The dashboard keeps the event with an 8-second clip, the model's reasoning (if a confirm model is on) and delivery status. All timings are per-zone settings; the defaults above are my starting values, not measured on a real home.
+
+### All three alerts on a synthetic clip
+
+No free clip of a pet chewing furniture turned up, so chewing is shown on a drawn room:
+
+![Detection demo](docs/demo/detection-demo.gif)
+
+<sub>Real output of home-guard's detector (`homeguard-detector replay`) on a **synthetic clip**: a public-domain dog photo ([darknet `data/dog.jpg`](https://github.com/pjreddie/darknet/blob/master/data/dog.jpg), YOLO licence: "Darknet is public domain") moved over a drawn room. Boxes, zones, confidence and alert banners are drawn by the same code that annotates live cameras.</sub>
 
 ## Dashboard
 

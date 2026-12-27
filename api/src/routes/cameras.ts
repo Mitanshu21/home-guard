@@ -30,7 +30,7 @@ const Zone = z.object({
 export const mask = (source: string) => source.replace(/(\/\/[^:/@]+:)[^@]+@/, "$1***@");
 
 export default async function cameraRoutes(app: FastifyInstance, { sql, config, box, log }: Deps) {
-  const sync = () => void syncStreams(sql, box, config.GO2RTC_URL, log);
+  const sync = () => void syncStreams(sql, box, config.GO2RTC_URL, log, config.PUSH_BASE_URL);
   const cameras = () => sql<{ source: string }[]>`
     select c.*, (select count(*)::int from zones z where z.camera_id = c.id) as zone_count from cameras c order by c.name`;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
@@ -18,7 +19,7 @@ export default function CameraPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{camera?.name ?? "Camera"}</h1>
-          <p className="text-sm text-neutral-500">{camera?.source}</p>
+          <p className="text-sm text-neutral-500">{camera?.source === "push" ? "Phone browser camera" : camera?.source}</p>
         </div>
         <div className="flex gap-1 rounded-lg border border-line p-1 text-sm">
           {(["ai", "live"] as const).map((v) => (
@@ -33,6 +34,14 @@ export default function CameraPage() {
           ))}
         </div>
       </header>
+      {camera?.source === "push" && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+          <span>Open this camera's page on the phone you want to use, then tap Use this device.</span>
+          <Link href={`/cameras/${id}/phone`} className="btn">
+            Use this device
+          </Link>
+        </div>
+      )}
       {view === "ai" ? (
         <LivePreview cameraId={id} />
       ) : (

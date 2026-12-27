@@ -1,5 +1,7 @@
 # One origin for the browser: the API (and live video websockets) under /api, the dashboard for everything else.
-:80 {
+# SITE_ADDRESS=https://192.168.1.20 (your computer's LAN IP) serves HTTPS with Caddy's own local certificate,
+# which phone browsers need before they share their camera.
+{$SITE_ADDRESS::80} {
 	encode zstd gzip
 	handle /api/* {
 		reverse_proxy api:4000

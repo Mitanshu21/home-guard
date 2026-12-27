@@ -8,6 +8,7 @@ import { Auth } from "./auth.js";
 import type { Config } from "./config.js";
 import type { Sql } from "./db.js";
 import { httpDuration, registry } from "./metrics.js";
+import pushRoutes, { PushHub } from "./push.js";
 import authRoutes from "./routes/auth.js";
 import cameraRoutes from "./routes/cameras.js";
 import channelRoutes from "./routes/channels.js";
@@ -19,12 +20,20 @@ export interface Deps {
   config: Config;
   auth: Auth;
   box: SecretBox;
+  hub: PushHub;
   log: FastifyBaseLogger;
 }
 
 export async function buildApp(sql: Sql, config: Config, logger: boolean | object = true): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy: true });
-  const deps: Deps = { sql, config, auth: new Auth(config.JWT_SECRET), box: new SecretBox(config.SECRETS_KEY), log: app.log };
+  const deps: Deps = {
+    sql,
+    config,
+    auth: new Auth(config.JWT_SECRET),
+    box: new SecretBox(config.SECRETS_KEY),
+    hub: new PushHub(),
+    log: app.log,
+  };
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
@@ -58,6 +67,6 @@ export async function buildApp(sql: Sql, config: Config, logger: boolean | objec
   // Live view: go2rtc's player and its MSE websocket, proxied so the browser needs no direct access to go2rtc.
   if (config.GO2RTC_URL) await app.register(proxy, { upstream: config.GO2RTC_URL, prefix: "/api/live", websocket: true });
 
-  for (const routes of [authRoutes, cameraRoutes, eventRoutes, channelRoutes]) await app.register(routes, deps);
+  for (const routes of [authRoutes, cameraRoutes, eventRoutes, channelRoutes, pushRoutes]) await app.register(routes, deps);
   return app;
 }

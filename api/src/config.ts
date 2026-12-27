@@ -14,6 +14,7 @@ const Env = z.object({
   MEDIA_DIR: z.string().default("/data/media"),
   MIGRATIONS_DIR: z.string().default(fileURLToPath(new URL("../../db/migrations", import.meta.url))),
   GO2RTC_URL: z.string().url().optional(),
+  PUSH_BASE_URL: z.string().url().default("http://api:4000"), // how go2rtc reaches this API for phone cameras
   PUBLIC_URL: z.string().url().optional(), // links in alerts point here
   COOKIE_SECURE: z.stringbool().default(false),
   NOTIFY_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(6),

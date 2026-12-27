@@ -31,9 +31,13 @@ flowchart LR
 | **detector** | One thread per enabled camera: read frames, detect pets and people, apply zone rules, optionally ask a vision model, store the event, write a snapshot, a clip and a 1 fps annotated preview. Reloads cameras and zones when `config_revision` changes. | Cameras per process are limited by CPU/GPU; run more detector processes per camera group if needed. |
 | **api** | Login, cameras, zones, events, alert channels, stats. Runs migrations on start. The notifier delivers alerts from the events table. Proxies go2rtc's player behind the session check. | Stateless; replicas are safe because the notifier claims rows with `FOR UPDATE SKIP LOCKED`. |
 | **web** | Next.js dashboard: overview, AI view, live video, zone editor, event timeline with clips, settings. | Stateless. |
-| **go2rtc** | Holds the single connection to each camera (Tapo allows only a few) and restreams it to the detector and to browsers. | - |
+| **go2rtc** | Holds the single connection to each camera (Tapo allows only a few) and restreams it to the detector and to browsers. RTSP and RTMP pass through; HTTP MJPEG (phone apps) and phone-browser cameras are transcoded to H.264. | - |
 | **PostgreSQL** | System of record and work queue. | - |
 | **Caddy** | One origin for the browser so cookies and websockets just work; add a domain to get automatic HTTPS. | - |
+
+## Phone-browser cameras
+
+The phone opens `/cameras/:id/phone`, captures with `getUserMedia` and sends JPEG frames over a websocket (`/api/push/:id`, session cookie required). The API keeps the newest frame in memory and serves it as multipart MJPEG on `/internal/push/:id.mjpeg`, a path Caddy never exposes. go2rtc pulls that and transcodes it to H.264, so the detector and the live view treat the phone like any other camera. Because the relay is in memory, phone cameras need a single API instance.
 
 ## Event lifecycle
 

@@ -16,7 +16,7 @@
 | **How it decides** | The subject's feet are inside a drawn "surface" strip for 1 s | The subject overlaps a "furniture" zone **and** keeps moving for 3 s, so a sleeping dog is ignored | The subject's feet enter the zone for 0.5 s |
 | **Alert** | Critical, urgent push | Warning (critical for babies) | Critical, urgent push |
 
-Every alert carries an annotated snapshot. The dashboard keeps the event with an 8-second clip, the model's reasoning (if a confirm model is on) and delivery status. All timings are per-zone settings; the defaults above are my starting values, not measured on a real home.
+Works with Tapo and other RTSP cameras, and with old Android phones and iPhones, through a free IP camera app or just the phone's browser. Every alert carries an annotated snapshot. The dashboard keeps the event with an 8-second clip, the model's reasoning (if a confirm model is on) and delivery status. All timings are per-zone settings; the defaults above are my starting values, not measured on a real home.
 
 ## Dashboard
 
@@ -66,6 +66,29 @@ Open http://localhost:8080 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` fro
 
 Anyone who knows an ntfy topic can read it, so treat the topic like a password, or self-host ntfy and set its server URL. ntfy.sh keeps attachments for about 3 hours.
 
+## Use an old phone as a camera
+
+Any phone that can stay plugged in works. Pick one of two ways.
+
+**With a free IP camera app (best for always-on).** The app turns the phone into a normal network camera; home-guard reads it like a Tapo.
+
+| Phone | App | Address to add in Settings → Cameras |
+|---|---|---|
+| Android | IP Webcam (free) | `http://PHONE-IP:8080/video` (MJPEG) |
+| iPhone / iPad | IP Camera Lite (free, with ads and a watermark; iOS 15+) | the RTSP address the app shows |
+
+Any address that serves RTSP, RTMP or HTTP MJPEG works the same way: HTTP sources are converted to H.264 by go2rtc so live view plays in the browser. Give the phone a fixed IP in your router so the address doesn't change.
+
+**With just the phone's browser (no app).** Settings → Cameras → *A phone's browser* → name it → Add. Open that camera's page on the phone, tap **Use this device**, then **Start camera**. The page sends 640-pixel JPEG frames 5 times a second over the same login session and keeps the screen awake.
+
+Browsers share the camera only over HTTPS, so serve home-guard over HTTPS on your network first:
+
+1. In `.env`, set `SITE_ADDRESS=https://192.168.1.20` (your computer's LAN IP), `COOKIE_SECURE=true` and `PUBLIC_URL=https://192.168.1.20`, then `docker compose up -d`. Caddy creates a local certificate for that address.
+2. Copy Caddy's root certificate to the phone and trust it: `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./home-guard-root.crt`. iPhone: open the file, install the profile, then turn it on in Settings → General → About → Certificate Trust Settings. Android: Settings → Security → Install a certificate → CA certificate.
+3. Open `https://192.168.1.20` on the phone and sign in.
+
+A browser tab stops the camera when the phone locks or you switch apps, so for a camera that runs for days, use an app. Browser frames pass through the API's memory, so run one API instance.
+
 ## Run the detector natively on a Mac (GPU)
 
 Docker on macOS cannot use the Apple GPU. For `mps`, keep everything else in Docker and run the detector on the Mac:
@@ -89,7 +112,8 @@ All settings are environment variables, validated at start-up (zod in the API, p
 |---|---|---|
 | `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | required | Database password, session signing key (32+ chars), first admin account |
 | `SECRETS_KEY` | required | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts camera URLs (which hold passwords) in the database. Back it up: without it, cameras must be added again |
-| `HTTP_PORT` | 8080 | Port Caddy publishes |
+| `HTTP_PORT`, `HTTPS_PORT` | 8080, 443 | Ports Caddy publishes |
+| `SITE_ADDRESS` | `:80` | Set to `https://<LAN IP>` to serve HTTPS on your network (needed for phone-browser cameras) |
 | `PUBLIC_URL` | - | Base URL used for "open event" links in alerts |
 | `COOKIE_SECURE` | false | Set `true` when served over HTTPS |
 | `DETECTOR_DEVICE` | cpu | `cpu`, `mps` (Apple Silicon, native only) or `cuda` |
@@ -153,16 +177,18 @@ Real, measured in a Linux cloud machine (Intel Xeon 2.3 GHz, 4 threads, CPU only
 | Test | Result |
 |---|---|
 | Detector unit tests (rules, zones, motion gate, cooldown, grace, per-zone settings, subject mapping, overlay, H.264 clip round trip, decrypting what the API encrypted) | 15 pass; ruff and mypy clean |
-| API tests against real PostgreSQL 16 (auth, camera URLs encrypted at rest and masked, tamper and wrong-key rejection, encrypting old plain-text rows, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up) | 19 pass; type check clean |
+| API tests against real PostgreSQL 16 (auth, camera URLs encrypted at rest and masked, tamper and wrong-key rejection, encrypting old plain-text rows, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up, phone frame relay and its sign-in checks) | 22 pass; type check clean |
 | Dashboard | Next.js production build passes; screenshots above from the running stack |
 | Full stack in Docker Compose (PostgreSQL, go2rtc, API, web, Caddy) with the detector running natively against it, demo camera through go2rtc | Climbing, danger and chewing alerts all fired; alerts with JPEG snapshots reached a local stand-in ntfy server as urgent pushes with a link; clips attached; media and live video refused without login |
 | Live video through the authenticated proxy | go2rtc's MSE stream delivered 131 KB of video in 6 s over the websocket |
 | Replay of the 17 s demo clip | Climbing alert at 3.6 s (the dog lands on the table at 2.6 s; wait 1 s), danger alert at 7.2 s, chewing alert at 13.2 s; no alert while the dog only walks past |
 | YOLO26n speed at 640×360 | 19.6 ms per frame on that CPU |
+| Phone-browser camera path, with a script standing in for the phone (it sends the demo clip as JPEG frames over the same websocket and session cookie) | Frames reached go2rtc as H.264, the detector raised chewing, climbing and danger events with clips, live video played through the proxy; sign-in required to publish |
+| Camera address types | RTSP and RTMP pass through; HTTP (MJPEG), files and phone-browser cameras are converted to H.264 (unit tests) |
 
 The first GitHub Actions run passed every job, including all three Docker image builds.
 
-Not tested: running the detector as a container (its image builds in CI, but the test machine's network blocked the Debian package mirror, so the detector ran natively against the Docker stack), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers, more than one camera at once, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
+Not tested: a real phone (the browser page's camera access, HTTPS certificate trust and screen wake lock, and the IP Webcam and IP Camera Lite apps), running the detector as a container (its image builds in CI, but the test machine's network blocked the Debian package mirror, so the detector ran natively against the Docker stack), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers, more than one camera at once, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
 
 ## Limits
 

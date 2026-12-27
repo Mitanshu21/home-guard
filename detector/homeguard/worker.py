@@ -45,7 +45,11 @@ class CameraWorker(threading.Thread):
         threading.Thread.__init__(self, name=f"camera-{self.cam.name}", daemon=True)
 
     def source(self) -> str:
-        return f"{self.s.go2rtc_rtsp}/{self.cam.id}" if self.s.go2rtc_rtsp else self.cam.source
+        if self.s.go2rtc_rtsp:
+            return f"{self.s.go2rtc_rtsp}/{self.cam.id}"
+        if self.cam.source == "push":  # a phone browser pushes frames to the API
+            return f"{self.s.push_base_url}/internal/push/{self.cam.id}.mjpeg"
+        return self.cam.source
 
     def run(self) -> None:
         pipe = Pipeline(self.cam.zones, self.detector, self.s.grace_s)

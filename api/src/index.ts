@@ -20,12 +20,12 @@ if (sealed) app.log.info({ cameras: sealed }, "encrypted camera sources stored i
 
 const notifier = new Notifier(sql, config, app.log);
 await notifier.start();
-await syncStreams(sql, box, config.GO2RTC_URL, app.log);
+await syncStreams(sql, box, config.GO2RTC_URL, app.log, config.PUSH_BASE_URL);
 // Every minute: encrypt rows inserted outside the API (seed scripts) and re-register streams (go2rtc restarts forget them).
 const resync = setInterval(async () => {
   try {
     await sealPlaintextSources(sql, box);
-    await syncStreams(sql, box, config.GO2RTC_URL, app.log);
+    await syncStreams(sql, box, config.GO2RTC_URL, app.log, config.PUSH_BASE_URL);
   } catch (err) {
     app.log.error({ err }, "periodic camera sync failed");
   }

@@ -63,8 +63,12 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    ports: ["${HTTP_PORT:-8080}:80"]
-    volumes: [./deploy/Caddyfile:/etc/caddy/Caddyfile:ro]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports: ["${HTTP_PORT:-8080}:80", "${HTTPS_PORT:-443}:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data # keeps the local HTTPS certificate authority stable
     depends_on: [api, web]
     restart: unless-stopped
 
@@ -80,3 +84,4 @@ services:
 volumes:
   pgdata:
   media:
+  caddy:

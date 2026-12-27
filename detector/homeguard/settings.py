@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     confirm_model: str = ""
     ollama_url: str = "http://localhost:11434"
     go2rtc_rtsp: str | None = None  # e.g. rtsp://go2rtc:8554: read go2rtc restreams, one camera connection total
+    push_base_url: str = "http://localhost:4000"  # phone-browser cameras without go2rtc: read the API's MJPEG relay
     grace_s: float = 1.0
     clip_pre_s: float = 4.0
     clip_post_s: float = 4.0

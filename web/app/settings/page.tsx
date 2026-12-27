@@ -37,10 +37,16 @@ function useAction() {
 function Cameras() {
   const { data, mutate } = useSWR<Camera[]>("/cameras", fetcher);
   const { msg, run } = useAction();
+  const [phone, setPhone] = useState(false);
   const add = (form: FormData) =>
     run(async () => {
-      await api("/cameras", { method: "POST", json: { name: form.get("name"), source: form.get("source"), fps: Number(form.get("fps")) } });
+      const source = phone ? "push" : form.get("source");
+      const { id } = await api<{ id: string }>("/cameras", {
+        method: "POST",
+        json: { name: form.get("name"), source, fps: Number(form.get("fps")) },
+      });
       await mutate();
+      if (phone) location.assign(`/cameras/${id}`);
     }, "Camera added. The detector picks it up within a few seconds.");
 
   return (
@@ -51,7 +57,7 @@ function Cameras() {
           <div key={c.id} className="flex items-center gap-3 py-3 text-sm">
             <div className="min-w-0 flex-1">
               <div className="font-medium">{c.name}</div>
-              <div className="truncate text-xs text-neutral-500">{c.source}</div>
+              <div className="truncate text-xs text-neutral-500">{c.source === "push" ? "Phone browser camera" : c.source}</div>
             </div>
             <button
               type="button"
@@ -81,15 +87,40 @@ function Cameras() {
           </div>
         ))}
       </div>
-      <form action={add} className="mt-4 grid gap-3 md:grid-cols-[1fr_2fr_90px_auto] md:items-end">
+      <div className="mt-4 flex gap-1 rounded-lg bg-ink p-1 text-xs md:w-fit">
+        <button
+          type="button"
+          onClick={() => setPhone(false)}
+          className={`rounded-md px-3 py-1.5 ${phone ? "text-neutral-500" : "bg-white/10 text-white"}`}
+        >
+          IP camera or phone app
+        </button>
+        <button
+          type="button"
+          onClick={() => setPhone(true)}
+          className={`rounded-md px-3 py-1.5 ${phone ? "bg-white/10 text-white" : "text-neutral-500"}`}
+        >
+          A phone's browser
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-neutral-500">
+        {phone
+          ? "No app needed: after adding, open the camera's page on the phone and tap Start camera. Needs HTTPS."
+          : "Tapo: rtsp://user:pass@IP:554/stream2. Android IP Webcam app: http://PHONE-IP:8080/video. Any RTSP, RTMP or MJPEG address works."}
+      </p>
+      <form action={add} className="mt-3 grid gap-3 md:grid-cols-[1fr_2fr_90px_auto] md:items-end">
         <label>
           <span className="label">Name</span>
           <input name="name" required placeholder="Living room" className="input" />
         </label>
-        <label>
-          <span className="label">RTSP URL</span>
-          <input name="source" required placeholder="rtsp://user:pass@192.168.1.50:554/stream2" className="input" />
-        </label>
+        {phone ? (
+          <div className="text-sm text-neutral-500 md:self-center">Streams from the phone's camera page</div>
+        ) : (
+          <label>
+            <span className="label">Stream URL</span>
+            <input name="source" required placeholder="rtsp://user:pass@192.168.1.50:554/stream2" className="input" />
+          </label>
+        )}
         <label>
           <span className="label">FPS</span>
           <input name="fps" type="number" min={1} max={30} defaultValue={5} className="input" />

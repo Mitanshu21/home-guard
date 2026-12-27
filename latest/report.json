@@ -1,0 +1,22 @@
+{
+  "clips": 0,
+  "missing": [],
+  "fps": 5,
+  "detectors": {
+    "yolo": {
+      "ms_per_frame": 0.0,
+      "totals": {},
+      "alerts": {}
+    },
+    "rfdetr:nano": {
+      "ms_per_frame": 0.0,
+      "totals": {},
+      "alerts": {}
+    },
+    "rfdetr:small": {
+      "ms_per_frame": 0.0,
+      "totals": {},
+      "alerts": {}
+    }
+  }
+}

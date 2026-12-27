@@ -38,7 +38,8 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
 
   app.post("/api/cameras", async (req, reply) => {
     const c = Camera.parse(req.body);
-    const [row] = await sql`insert into cameras ${sql({ ...c, source: box.seal(c.source) }, "name", "source", "fps", "enabled")} returning id`;
+    const [row] =
+      await sql`insert into cameras ${sql({ ...c, source: box.seal(c.source) }, "name", "source", "fps", "enabled")} returning id`;
     sync();
     return reply.code(201).send(row);
   });
@@ -46,7 +47,8 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
   app.patch("/api/cameras/:id", async (req, reply) => {
     const { id } = Id.parse(req.params);
     const patch = Camera.partial().parse(req.body);
-    if (patch.source?.includes("***")) delete patch.source; // masked value sent back unchanged
+    if (patch.source?.includes("***"))
+      delete patch.source; // masked value sent back unchanged
     else if (patch.source) patch.source = box.seal(patch.source);
     const keys = Object.keys(patch) as (keyof typeof patch)[];
     if (!keys.length) return { id };

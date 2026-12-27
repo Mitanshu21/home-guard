@@ -30,7 +30,12 @@ describe("SecretBox", () => {
 
   it("refuses keys that are not 32 bytes", () => {
     expect(() => new SecretBox(Buffer.alloc(16).toString("base64"))).toThrow(/32/);
-    const env = { DATABASE_URL: "postgres://x@localhost/x", JWT_SECRET: "x".repeat(32), ADMIN_EMAIL: "a@b.co", ADMIN_PASSWORD: "x".repeat(10) };
+    const env = {
+      DATABASE_URL: "postgres://x@localhost/x",
+      JWT_SECRET: "x".repeat(32),
+      ADMIN_EMAIL: "a@b.co",
+      ADMIN_PASSWORD: "x".repeat(10),
+    };
     expect(() => loadConfig({ ...env, SECRETS_KEY: "short" })).toThrow(/SECRETS_KEY/);
     expect(loadConfig({ ...env, SECRETS_KEY: TEST_SECRETS_KEY }).SECRETS_KEY).toBe(TEST_SECRETS_KEY);
   });

@@ -1,0 +1,86 @@
+export type Kind = "furniture" | "surface" | "danger";
+export type Subject = "pet" | "baby";
+
+export interface Camera {
+  id: string;
+  name: string;
+  source: string;
+  fps: number;
+  enabled: boolean;
+  zone_count: number;
+}
+export interface Zone {
+  id: string;
+  camera_id: string;
+  name: string;
+  kind: Kind;
+  points: [number, number][];
+  subjects: Subject[];
+  dwell_s: number | null;
+  min_overlap: number;
+  min_motion: number;
+  cooldown_s: number;
+  enabled: boolean;
+}
+export interface HgEvent {
+  id: number;
+  camera_id: string;
+  camera_name: string;
+  zone_name: string;
+  kind: Kind;
+  subject: Subject;
+  title: string;
+  severity: "warning" | "critical";
+  confidence: number;
+  note: string;
+  snapshot: string | null;
+  clip: string | null;
+  status: "pending" | "sent" | "failed" | "suppressed";
+  attempts: number;
+  last_error: string | null;
+  deliveries: number;
+  acknowledged_at: string | null;
+  created_at: string;
+}
+export interface Channel {
+  id: string;
+  name: string;
+  kind: "ntfy" | "telegram" | "webhook";
+  config: Record<string, string>;
+  min_severity: "warning" | "critical";
+  enabled: boolean;
+}
+export interface Stats {
+  alerts_24h: number;
+  critical_24h: number;
+  suppressed_24h: number;
+  failed_24h: number;
+  unacknowledged: number;
+  by_kind: Partial<Record<Kind, number>>;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Same-origin call to the API; a 401 sends the browser to the login page. */
+export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const { json, headers, ...rest } = init;
+  const res = await fetch(`/api${path}`, {
+    ...rest,
+    headers: json === undefined ? headers : { "Content-Type": "application/json", ...headers },
+    body: json === undefined ? rest.body : JSON.stringify(json),
+  });
+  if (res.status === 401 && !location.pathname.startsWith("/login")) location.assign("/login");
+  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? res.statusText);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const fetcher = <T>(path: string) => api<T>(path);
+export const media = (path: string) => `/api/media/${path}`;
+export const KIND_LABEL: Record<Kind, string> = { furniture: "Chewing / damage", surface: "Climbing", danger: "Danger zone" };

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0b;
+  --color-panel: #121215;
+  --color-line: #23232a;
+  --color-furniture: #ffaa00;
+  --color-surface: #00c8ff;
+  --color-danger: #ff3c3c;
+  --color-detect: #50e678;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  @apply bg-ink text-neutral-200 antialiased;
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-panel;
+}
+@utility btn {
+  @apply inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-white/5 disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn border-transparent bg-white text-ink hover:bg-neutral-200;
+}
+@utility input {
+  @apply w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-neutral-500;
+}
+@utility label {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-neutral-500;
+}

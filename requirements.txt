@@ -1,5 +1,0 @@
-ultralytics>=8.4
-opencv-python>=4.10
-pyyaml>=6
-requests>=2.31
-anthropic>=1.0  # only needed for confirm.provider: claude

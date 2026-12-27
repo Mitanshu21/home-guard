@@ -1,0 +1,95 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import type { Deps } from "../app.js";
+import { removeStream, syncStreams } from "../go2rtc.js";
+
+const Id = z.object({ id: z.string().uuid() });
+const Camera = z.object({
+  name: z.string().trim().min(1).max(80),
+  source: z.string().trim().min(1), // rtsp://user:pass@ip:554/stream2, or a file path for demo cameras
+  fps: z.number().positive().max(30).default(5),
+  enabled: z.boolean().default(true),
+});
+const Point = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
+const Zone = z.object({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(["furniture", "surface", "danger"]),
+  points: z.array(Point).min(3).max(50),
+  subjects: z
+    .array(z.enum(["pet", "baby"]))
+    .min(1)
+    .default(["pet", "baby"]),
+  dwell_s: z.number().min(0).max(60).nullable().default(null),
+  min_overlap: z.number().min(0).max(1).default(0.3),
+  min_motion: z.number().min(0).max(1).default(0.02),
+  cooldown_s: z.number().min(0).max(3600).default(60),
+  enabled: z.boolean().default(true),
+});
+
+/** Never send camera passwords to the browser. */
+export const mask = (source: string) => source.replace(/(\/\/[^:/@]+:)[^@]+@/, "$1***@");
+
+export default async function cameraRoutes(app: FastifyInstance, { sql, config, log }: Deps) {
+  const sync = () => void syncStreams(sql, config.GO2RTC_URL, log);
+  const cameras = () => sql<{ source: string }[]>`
+    select c.*, (select count(*)::int from zones z where z.camera_id = c.id) as zone_count from cameras c order by c.name`;
+
+  app.get("/api/cameras", async () => (await cameras()).map((c) => ({ ...c, source: mask(c.source) })));
+
+  app.post("/api/cameras", async (req, reply) => {
+    const c = Camera.parse(req.body);
+    const [row] = await sql`insert into cameras ${sql(c, "name", "source", "fps", "enabled")} returning id`;
+    sync();
+    return reply.code(201).send(row);
+  });
+
+  app.patch("/api/cameras/:id", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const patch = Camera.partial().parse(req.body);
+    if (patch.source?.includes("***")) delete patch.source; // masked value sent back unchanged
+    const keys = Object.keys(patch) as (keyof typeof patch)[];
+    if (!keys.length) return { id };
+    const [row] = await sql`update cameras set ${sql(patch, keys)} where id = ${id} returning id`;
+    sync();
+    return row ?? reply.code(404).send({ error: "not found" });
+  });
+
+  app.delete("/api/cameras/:id", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    await sql`delete from cameras where id = ${id}`;
+    await removeStream(config.GO2RTC_URL, id);
+    return reply.code(204).send();
+  });
+
+  app.get("/api/cameras/:id/zones", async (req) => {
+    const { id } = Id.parse(req.params);
+    return sql`select * from zones where camera_id = ${id} order by name`;
+  });
+
+  app.post("/api/cameras/:id/zones", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const z = Zone.parse(req.body);
+    const [row] = await sql`
+      insert into zones (camera_id, name, kind, points, subjects, dwell_s, min_overlap, min_motion, cooldown_s, enabled)
+      values (${id}, ${z.name}, ${z.kind}, ${sql.json(z.points)}::jsonb, ${z.subjects}::text[], ${z.dwell_s},
+              ${z.min_overlap}, ${z.min_motion}, ${z.cooldown_s}, ${z.enabled})
+      returning *`;
+    return reply.code(201).send(row);
+  });
+
+  app.patch("/api/zones/:id", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const { points, ...rest } = Zone.partial().parse(req.body);
+    const patch = { ...rest, ...(points && { points: sql.json(points) }) };
+    const keys = Object.keys(patch) as (keyof typeof patch)[];
+    if (!keys.length) return reply.code(400).send({ error: "nothing to update" });
+    const [row] = await sql`update zones set ${sql(patch, keys)} where id = ${id} returning *`;
+    return row ?? reply.code(404).send({ error: "not found" });
+  });
+
+  app.delete("/api/zones/:id", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    await sql`delete from zones where id = ${id}`;
+    return reply.code(204).send();
+  });
+}

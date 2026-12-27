@@ -1,0 +1,31 @@
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed config from environment variables (DETECTOR_*), validated at start-up."""
+
+    model_config = SettingsConfigDict(env_prefix="DETECTOR_", env_file=".env", extra="ignore")
+
+    database_url: str = Field("postgresql://homeguard:homeguard@localhost:5432/homeguard", alias="DATABASE_URL")
+    media_dir: Path = Field(Path("data/media"), alias="MEDIA_DIR")
+    detector: str = "yolo"
+    model: str = "yolo26n.pt"
+    device: str | None = None  # "mps" on Apple Silicon, "cuda", or None for auto/CPU
+    confidence: float = 0.35
+    baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby
+    confirm_provider: Literal["none", "claude", "ollama"] = "none"
+    confirm_model: str = ""
+    ollama_url: str = "http://localhost:11434"
+    go2rtc_rtsp: str | None = None  # e.g. rtsp://go2rtc:8554: read go2rtc restreams, one camera connection total
+    grace_s: float = 1.0
+    clip_pre_s: float = 4.0
+    clip_post_s: float = 4.0
+    preview_interval_s: float = 1.0
+    stale_after_s: float = 30.0
+    reload_interval_s: float = 3.0
+    metrics_port: int = 9100
+    log_level: str = "INFO"

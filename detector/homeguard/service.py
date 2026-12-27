@@ -1,0 +1,50 @@
+"""Supervisor: keeps one worker per enabled camera in sync with the database, restarts dead workers."""
+
+import logging
+import signal
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from . import observability
+from .confirm import make_confirmer
+from .detection import DETECTORS
+from .settings import Settings
+from .store import Store
+from .worker import CameraWorker
+
+log = logging.getLogger(__name__)
+
+
+def serve(s: Settings) -> None:
+    stopping = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stopping.set())
+    store, detector, confirm = Store(s.database_url), DETECTORS[s.detector](s), make_confirmer(s)
+    workers: dict[str, CameraWorker] = {}
+
+    def health() -> dict:
+        stale = [w.cam.name for w in workers.values() if time.time() - w.last_frame > s.stale_after_s]
+        return {"ok": not stale and not stopping.is_set(), "cameras": len(workers), "stale": stale}
+
+    observability.serve(s.metrics_port, health)
+    log.info("detector ready", extra={"detector": s.detector, "model": s.model, "confirm": s.confirm_provider})
+    revision = -1
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix="io") as pool:
+        while not stopping.is_set():
+            if (current := store.revision()) != revision:
+                revision, wanted = current, {c.id: c for c in store.cameras()}
+                for cid in [c for c, w in workers.items() if wanted.get(c) != w.cam]:
+                    workers.pop(cid).stop.set()  # removed, disabled or edited: restart with new config
+                for cid in wanted.keys() - workers.keys():
+                    workers[cid] = CameraWorker(wanted[cid], s, store, detector, confirm, pool)
+                    workers[cid].start()
+            for cid, w in list(workers.items()):
+                if not w.is_alive() and not w.stop.is_set():
+                    log.error("camera worker died, restarting", extra={"camera": w.cam.name})
+                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool)
+                    workers[cid].start()
+            stopping.wait(s.reload_interval_s)
+        for w in workers.values():
+            w.stop.set()
+    log.info("detector stopped")

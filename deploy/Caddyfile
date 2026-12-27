@@ -1,0 +1,10 @@
+# One origin for the browser: the API (and live video websockets) under /api, the dashboard for everything else.
+:80 {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

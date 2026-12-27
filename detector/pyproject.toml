@@ -1,0 +1,41 @@
+[project]
+name = "homeguard-detector"
+version = "0.2.0"
+description = "Multi-camera pet and baby safety detector for home-guard"
+requires-python = ">=3.11"
+dependencies = [
+  "ultralytics>=8.4",
+  "opencv-python-headless>=4.10",
+  "numpy>=1.26",
+  "psycopg[binary]>=3.2",
+  "pydantic-settings>=2.4",
+  "prometheus-client>=0.21",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=1.0"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-requests"]
+
+[project.scripts]
+homeguard-detector = "homeguard.__main__:main"
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["homeguard*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "BLE"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+plugins = ["pydantic.mypy"]

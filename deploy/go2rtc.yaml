@@ -1,0 +1,7 @@
+# Streams are registered by the API from the cameras table, so nothing is listed here.
+api:
+  listen: ":1984"
+rtsp:
+  listen: ":8554"
+webrtc:
+  listen: ""   # live view uses MSE over the API's websocket proxy; no extra ports to open

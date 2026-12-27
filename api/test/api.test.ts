@@ -1,0 +1,105 @@
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Sql } from "../src/db.js";
+import { ADMIN, app as build, freshDb, loggedIn } from "./setup.js";
+
+let sql: Sql;
+let app: FastifyInstance;
+let cookie: string;
+const api = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) =>
+  app.inject({ method, url, payload, headers: { cookie } });
+
+beforeAll(async () => {
+  sql = await freshDb();
+  app = await build(sql);
+  cookie = await loggedIn(app);
+});
+afterAll(async () => {
+  await app.close();
+  await sql.end();
+});
+
+describe("auth", () => {
+  it("rejects requests without a session", async () => {
+    expect((await app.inject({ url: "/api/cameras" })).statusCode).toBe(401);
+    expect((await app.inject({ url: "/api/media/snapshots/e1.jpg" })).statusCode).toBe(401);
+  });
+  it("rejects a wrong password and accepts the admin", async () => {
+    const bad = await app.inject({ method: "POST", url: "/api/auth/login", payload: { ...ADMIN, password: "nope" } });
+    expect(bad.statusCode).toBe(401);
+    expect((await api("GET", "/api/auth/me")).json()).toMatchObject({ email: ADMIN.email });
+  });
+  it("keeps health and metrics public", async () => {
+    expect((await app.inject({ url: "/readyz" })).json()).toEqual({ ok: true });
+    expect((await app.inject({ url: "/metrics" })).body).toContain("homeguard_api_http_request_duration_seconds");
+  });
+});
+
+describe("cameras and zones", () => {
+  let cameraId: string;
+
+  it("creates a camera and never returns its password", async () => {
+    const res = await api("POST", "/api/cameras", { name: "Living room", source: "rtsp://tapo:s3cret@10.0.0.5:554/stream2" });
+    expect(res.statusCode).toBe(201);
+    cameraId = res.json().id;
+    const [camera] = (await api("GET", "/api/cameras")).json();
+    expect(camera.source).toBe("rtsp://tapo:***@10.0.0.5:554/stream2");
+    await api("PATCH", `/api/cameras/${cameraId}`, { source: camera.source, fps: 4 }); // masked value is ignored
+    const [row] = await sql`select source, fps from cameras`;
+    expect(row).toMatchObject({ source: "rtsp://tapo:s3cret@10.0.0.5:554/stream2", fps: 4 });
+  });
+
+  it("validates and stores zones, bumping the config revision", async () => {
+    const revision = async () => Number((await sql`select revision from config_revision`)[0]?.revision);
+    const before = await revision();
+    expect((await api("POST", `/api/cameras/${cameraId}/zones`, { name: "sofa", kind: "sofa", points: [] })).statusCode).toBe(400);
+    const res = await api("POST", `/api/cameras/${cameraId}/zones`, {
+      name: "sofa",
+      kind: "furniture",
+      points: [
+        [0, 0.5],
+        [0.5, 0.5],
+        [0.5, 1],
+      ],
+    });
+    expect(res.statusCode).toBe(201);
+    const zone = res.json();
+    expect(zone).toMatchObject({
+      subjects: ["pet", "baby"],
+      dwell_s: null,
+      points: [
+        [0, 0.5],
+        [0.5, 0.5],
+        [0.5, 1],
+      ],
+    });
+    const patched = (await api("PATCH", `/api/zones/${zone.id}`, { dwell_s: 5, subjects: ["baby"] })).json();
+    expect(patched).toMatchObject({ dwell_s: 5, subjects: ["baby"], name: "sofa" });
+    expect(await revision()).toBeGreaterThan(before);
+  });
+
+  it("lists events with a cursor and serves their snapshots", async () => {
+    for (let i = 0; i < 3; i++)
+      await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, snapshot, status)
+                values (${cameraId}, 'sofa', 'furniture', 'pet', 'warning', 0.8, 'snapshots/e1.jpg', 'sent')`;
+    const page = (await api("GET", "/api/events?limit=2")).json();
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0].title).toBe("Pet chewing or damaging the sofa");
+    const rest = (await api("GET", `/api/events?limit=2&before=${page.next}`)).json();
+    expect(rest.items).toHaveLength(1);
+    expect((await api("GET", "/api/media/snapshots/e1.jpg")).statusCode).toBe(200);
+    expect((await api("GET", "/api/media/../../package.json")).statusCode).toBe(404);
+    expect((await api("POST", `/api/events/${page.items[0].id}/ack`)).json().acknowledged_at).toBeTruthy();
+    expect((await api("GET", "/api/stats")).json()).toMatchObject({ alerts_24h: 3, unacknowledged: 2, by_kind: { furniture: 3 } });
+  });
+});
+
+describe("channels", () => {
+  it("validates per kind and hides secrets", async () => {
+    expect((await api("POST", "/api/channels", { name: "x", kind: "telegram", config: {} })).statusCode).toBe(400);
+    const res = await api("POST", "/api/channels", { name: "Bot", kind: "telegram", config: { bot_token: "123:abc", chat_id: "42" } });
+    expect(res.statusCode).toBe(201);
+    const [channel] = (await api("GET", "/api/channels")).json();
+    expect(channel.config).toEqual({ bot_token: "***", chat_id: "42" });
+  });
+});

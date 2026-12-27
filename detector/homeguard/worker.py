@@ -1,0 +1,108 @@
+"""A thread per camera: run the pipeline, persist events with snapshot and clip, keep a live preview."""
+
+import logging
+import threading
+import time
+from collections import deque
+from concurrent.futures import Executor, Future
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import camera, media
+from .confirm import Confirmer
+from .detection import Detector
+from .observability import EVENTS, FRAMES, LAST_FRAME
+from .pipeline import Pipeline
+from .rules import Event
+from .settings import Settings
+from .store import CameraConfig, Store
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class _Clip:
+    until: float
+    frames: list[np.ndarray]
+    event_id: Future
+    name: str
+
+
+@dataclass(eq=False)
+class CameraWorker(threading.Thread):
+    cam: CameraConfig
+    s: Settings
+    store: Store
+    detector: Detector
+    confirm: Confirmer
+    pool: Executor
+    stop: threading.Event = field(default_factory=threading.Event)
+    last_frame: float = field(default_factory=time.time)  # start "fresh" so a slow first connect isn't stale
+
+    def __post_init__(self) -> None:
+        threading.Thread.__init__(self, name=f"camera-{self.cam.name}", daemon=True)
+
+    def source(self) -> str:
+        return f"{self.s.go2rtc_rtsp}/{self.cam.id}" if self.s.go2rtc_rtsp else self.cam.source
+
+    def run(self) -> None:
+        pipe = Pipeline(self.cam.zones, self.detector, self.s.grace_s)
+        history: deque[np.ndarray] = deque(maxlen=max(1, int(self.s.clip_pre_s * self.cam.fps)))
+        raw: deque[np.ndarray] = deque(maxlen=3)
+        clips: list[_Clip] = []
+        next_preview = 0.0
+        log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
+        for t, frame in camera.frames(self.source(), self.cam.fps, live=True, stop=self.stop):
+            self.last_frame = time.time()
+            FRAMES.labels(self.cam.name).inc()
+            LAST_FRAME.labels(self.cam.name).set(self.last_frame)
+            step = pipe.step(t, frame)
+            raw.append(frame)
+            history.append(step.view)
+            for clip in clips:
+                clip.frames.append(step.view)
+            for clip in [c for c in clips if t >= c.until]:
+                clips.remove(clip)
+                self.pool.submit(self._save_clip, clip)
+            for event in step.events:
+                stamp = f"{time.strftime('%Y%m%d-%H%M%S')}-{event.kind}-{event.subject}"
+                crops = [media.crop(f, event.box) for f in raw]
+                future = self.pool.submit(self._record, event, step.view, crops, stamp)
+                clips.append(_Clip(t + self.s.clip_post_s, list(history), future, stamp))
+            if t >= next_preview:
+                next_preview = t + self.s.preview_interval_s
+                media.write_jpeg(self._path("live", f"{self.cam.id}.jpg"), step.view, 75)
+                media.write_jpeg(self._path("live", f"{self.cam.id}.raw.jpg"), frame, 75)  # for the zone editor
+        log.info("camera stopped", extra={"camera": self.cam.name})
+
+    def _path(self, kind: str, name: str) -> Path:
+        return self.s.media_dir / kind / name
+
+    def _rel(self, path: Path) -> str:
+        return path.relative_to(self.s.media_dir).as_posix()
+
+    def _record(self, event: Event, view: np.ndarray, crops: list[np.ndarray], stamp: str) -> int:
+        ok, note = self.confirm(event.kind, event.subject, crops)
+        snapshot = self._path("snapshots", f"{self.cam.id}/{stamp}.jpg")
+        media.write_jpeg(snapshot, view)
+        event_id = self.store.insert_event(self.cam.id, event, note, self._rel(snapshot), suppressed=not ok)
+        EVENTS.labels(self.cam.name, event.kind, event.subject, "pending" if ok else "suppressed").inc()
+        log.info(
+            "event recorded",
+            extra={
+                "camera": self.cam.name,
+                "event_id": event_id,
+                "kind": event.kind,
+                "subject": event.subject,
+                "zone": event.zone.name,
+                "confirmed": ok,
+            },
+        )
+        return event_id
+
+    def _save_clip(self, clip: _Clip) -> None:
+        path = self._path("clips", f"{self.cam.id}/{clip.name}.mp4")
+        if media.write_clip(path, clip.frames, self.cam.fps):
+            self.store.attach_clip(clip.event_id.result(), self._rel(path))

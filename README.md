@@ -199,7 +199,7 @@ What the misses and false alarms were:
 - The climbing false alarm is on a sofa where children sit; most likely a seated child passed as a baby.
 - Both chewing false alarms are dogs resting on a couch or sofa. Head movement, a passing hand or camera movement passed the motion gate, which can't tell chewing from other movement; this is what the confirm model is for.
 
-This sample is far too small for firm numbers: one clip more or less moves a figure by 13 to 50 points. The clips are stock footage framed like films, not like a wall camera, and none shows real chewing, because no freely licensed clip of a pet chewing furniture turned up. The test measures the whole rule pipeline more than the detector, so it can't yet separate the detectors.
+This sample is far too small for firm numbers: one clip more or less moves a figure by 12 to 50 points. The clips are stock footage framed like films, not like a wall camera, and none shows real chewing, because no freely licensed clip of a pet chewing furniture turned up. The test measures the whole rule pipeline more than the detector, so it can't yet separate the detectors.
 
 ## What was tested
 

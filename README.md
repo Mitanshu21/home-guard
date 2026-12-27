@@ -118,7 +118,7 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | `COOKIE_SECURE` | false | Set `true` when served over HTTPS |
 | `DETECTOR_DEVICE` | cpu | `cpu`, `mps` (Apple Silicon, native only) or `cuda` |
 | `DETECTOR_CONFIRM_PROVIDER` | none | `none`, `ollama` or `claude` |
-| `DETECTOR_CONFIRM_MODEL` | - | Ollama: `moondream` (default) or `qwen3-vl`. Claude: `claude-opus-5-6` (default) or `claude-haiku-5-5` |
+| `DETECTOR_CONFIRM_MODEL` | - | Ollama: `moondream` (default) or `qwen3-vl`. Claude: `claude-haiku-5-5` (default) or `claude-opus-5-6` |
 | `DETECTOR_BABY_MAX_HEIGHT` | 0.45 | A person box shorter than this fraction of the frame counts as a baby |
 | `ANTHROPIC_API_KEY` | - | Only for the Claude confirm model |
 
@@ -132,7 +132,7 @@ Per-zone settings (subjects, wait time, overlap, motion threshold, cooldown) liv
 | `ollama` | no | `brew install ollama && ollama pull moondream`; the detector container reaches it at `host.docker.internal:11434` |
 | `claude` | yes, 3 cropped frames per candidate | set `ANTHROPIC_API_KEY` (or `ant auth login` when running natively; ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) |
 
-Claude Opus 5.6 requires your Anthropic organisation to be on 30-day data retention; under zero data retention use `claude-opus-5-5` or `claude-haiku-5-5`. To add another detector or confirm model, register one function or class in `detector/homeguard/detection.py` or `confirm.py`.
+Haiku 5.5 is the default because the check is a short yes or no on a few frames that runs on every alert, so speed and cost matter more than depth: it is $0.10 / $0.50 per million tokens against $4 / $20 for Opus 5.6. Its accuracy on this check has not been measured yet. Opus 5.6 needs your Anthropic organisation on 30-day data retention; under zero data retention use `claude-opus-5-5`. To add another detector or confirm model, register one function or class in `detector/homeguard/detection.py` or `confirm.py`.
 
 ## API
 

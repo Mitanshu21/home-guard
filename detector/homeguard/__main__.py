@@ -48,12 +48,27 @@ def main() -> None:
     r.add_argument("--zones", required=True, help="JSON list of {name, kind, points}")
     r.add_argument("--out", help="write the annotated video here (.mp4)")
     r.add_argument("--fps", type=float, default=5)
+    e = sub.add_parser("eval", help="precision and recall per alert type on labelled clips")
+    e.add_argument("manifest", help="clips.json with zones and truth spans")
+    e.add_argument("--clips", required=True, help="folder holding <id>.mp4 for each clip")
+    e.add_argument("--detectors", default="yolo,rfdetr:nano", help="comma list: yolo, rfdetr:nano|small|medium|large")
+    e.add_argument("--fps", type=float, default=5)
+    e.add_argument("--json", help="also write the full report, with every alert, here")
     args = p.parse_args()
     s = Settings()
     setup_logging(s.log_level)
     if args.command == "replay":
         logging.getLogger().setLevel(logging.WARNING)
         replay(s, args.video, args.zones, args.out, args.fps)
+        sys.exit(0)
+    if args.command == "eval":
+        from .evaluate import markdown, run
+
+        logging.getLogger().setLevel(logging.WARNING)
+        report = run(Path(args.manifest), Path(args.clips), args.detectors.split(","), args.fps, s)
+        if args.json:
+            Path(args.json).write_text(json.dumps(report, indent=2))
+        print(markdown(report))
         sys.exit(0)
     from .service import serve
 

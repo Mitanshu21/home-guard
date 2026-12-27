@@ -14,3 +14,4 @@ __pycache__/
 data/
 *.pt
 *.mlpackage/
+eval/.cache/

@@ -1,0 +1,43 @@
+# Scores each detector on the Pexels clips in eval/clips.json. Run by hand; results go to the eval-results branch.
+name: eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      detectors:
+        description: "Comma list: yolo, rfdetr:nano|small|medium|large"
+        default: "yolo,rfdetr:nano,rfdetr:small"
+
+permissions:
+  contents: write
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: detector/pyproject.toml }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - name: Install detector with RF-DETR
+        working-directory: detector
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -e ".[rfdetr]"
+      - name: Download clips and contact sheets
+        run: python eval/fetch.py --sheets out/sheets
+      - name: Score
+        run: |
+          homeguard-detector eval eval/clips.json --clips eval/.cache --detectors "${{ inputs.detectors }}" \
+            --json out/report.json | tee out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save to the eval-results branch
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          if git fetch -q --depth 1 origin eval-results; then
+            git worktree add -B eval-results ../results FETCH_HEAD
+          else
+            git worktree add --orphan -b eval-results ../results
+          fi
+          rm -rf ../results/latest && cp -r out ../results/latest
+          cd ../results && git add -A && git commit -qm "Eval of ${GITHUB_SHA::7}" && git push -q origin eval-results

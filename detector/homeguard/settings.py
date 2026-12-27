@@ -13,8 +13,9 @@ class Settings(BaseSettings):
     database_url: str = Field("postgresql://homeguard:homeguard@localhost:5432/homeguard", alias="DATABASE_URL")
     media_dir: Path = Field(Path("data/media"), alias="MEDIA_DIR")
     secrets_key: str | None = Field(None, alias="SECRETS_KEY")  # same key as the API; decrypts camera sources
-    detector: str = "yolo"
-    model: str = "yolo26n.pt"
+    detector: Literal["yolo", "rfdetr"] = "yolo"
+    model: str = "yolo26n.pt"  # YOLO weights file
+    rfdetr_size: Literal["nano", "small", "medium", "large"] = "nano"  # the RF-DETR sizes under Apache 2.0
     device: str | None = None  # "mps" on Apple Silicon, "cuda", or None for auto/CPU
     confidence: float = 0.35
     baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby

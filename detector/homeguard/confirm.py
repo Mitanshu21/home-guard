@@ -30,7 +30,7 @@ def _claude(prompt: str, images: list[str], s: Settings) -> str:
     ]
     content.append({"type": "text", "text": prompt})
     response = anthropic.Anthropic().messages.create(
-        model=s.confirm_model or "claude-opus-5-6",
+        model=s.confirm_model or "claude-haiku-5-5",
         max_tokens=2000,
         output_config={"effort": "low"},
         messages=[{"role": "user", "content": content}],

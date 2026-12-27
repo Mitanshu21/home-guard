@@ -1,0 +1,131 @@
+{
+  "about": "Freely licensed clips for scoring the alert rules. Every clip is under the Pexels licence (https://www.pexels.com/license/): free to use and modify, no attribution required. Clips are downloaded at eval time and never committed. truth null means not labelled yet.",
+  "clips": [
+    {
+      "id": "pexels-6869523",
+      "description": "Cat on top of a dining table",
+      "source": "https://www.pexels.com/video/a-cat-on-top-of-the-dining-table-6869523/",
+      "download": "https://www.pexels.com/download/video/6869523/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-4013641",
+      "description": "Cat sniffing food on a table",
+      "source": "https://www.pexels.com/video/cat-sniffing-food-on-the-table-4013641/",
+      "download": "https://www.pexels.com/download/video/4013641/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-18331178",
+      "description": "Cat sitting on a table next to a chair",
+      "source": "https://www.pexels.com/video/a-cat-sitting-on-a-table-next-to-a-chair-18331178/",
+      "download": "https://www.pexels.com/download/video/18331178/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-6853903",
+      "description": "Ginger cat jumping up and down a chair",
+      "source": "https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/",
+      "download": "https://www.pexels.com/download/video/6853903/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-6865225",
+      "description": "Cat on top of a chair",
+      "source": "https://www.pexels.com/video/a-cat-on-top-of-a-chair-6865225/",
+      "download": "https://www.pexels.com/download/video/6865225/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-8473397",
+      "description": "Dog standing on a couch",
+      "source": "https://www.pexels.com/video/a-dog-standing-on-the-couch-8473397/",
+      "download": "https://www.pexels.com/download/video/8473397/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-6953362",
+      "description": "Dachshund sitting on a couch",
+      "source": "https://www.pexels.com/video/close-up-shot-of-a-dachshund-sitting-on-the-couch-6953362/",
+      "download": "https://www.pexels.com/download/video/6953362/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-5728458",
+      "description": "Dog biting and playing with a ball",
+      "source": "https://www.pexels.com/video/a-dog-is-biting-and-playing-a-ball-5728458/",
+      "download": "https://www.pexels.com/download/video/5728458/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-853747",
+      "description": "Brown puppy playing with a ball",
+      "source": "https://www.pexels.com/video/video-of-a-brown-puppy-playing-with-a-ball-853747/",
+      "download": "https://www.pexels.com/download/video/853747/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-8426776",
+      "description": "Baby boy trying to crawl up",
+      "source": "https://www.pexels.com/video/a-baby-boy-trying-to-crawl-up-8426776/",
+      "download": "https://www.pexels.com/download/video/8426776/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-3196565",
+      "description": "Baby girl crawling on the floor",
+      "source": "https://www.pexels.com/video/baby-girl-crawling-on-the-floor-3196565/",
+      "download": "https://www.pexels.com/download/video/3196565/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-5813758",
+      "description": "Baby crawling on a living-room floor",
+      "source": "https://www.pexels.com/video/vertical-video-of-a-family-watching-together-at-the-living-room-while-the-baby-is-crawling-on-the-floor-5813758/",
+      "download": "https://www.pexels.com/download/video/5813758/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-4555394",
+      "description": "Kid running upstairs",
+      "source": "https://www.pexels.com/video/a-kid-running-upstairs-4555394/",
+      "download": "https://www.pexels.com/download/video/4555394/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    },
+    {
+      "id": "pexels-5894835",
+      "description": "Mother and son going up stairs",
+      "source": "https://www.pexels.com/video/mom-and-son-going-up-the-stairs-5894835/",
+      "download": "https://www.pexels.com/download/video/5894835/",
+      "licence": "Pexels licence",
+      "zones": [],
+      "truth": null
+    }
+  ]
+}

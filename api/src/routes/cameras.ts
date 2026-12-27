@@ -1,12 +1,33 @@
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Deps } from "../app.js";
 import { removeStream, syncStreams } from "../go2rtc.js";
 
+/** Catch the most common wrong address: a phone camera app's web page instead of its video stream. */
+export function sourceProblem(source: string): string | null {
+  if (!/^https?:\/\//i.test(source)) return null;
+  try {
+    if (new URL(source).pathname !== "/") return null;
+  } catch {
+    return "This address is not valid.";
+  }
+  return "This is the camera app's web page, not its video. Add the stream path, for IP Webcam: /video";
+}
+
 const Id = z.object({ id: z.string().uuid() });
 const Camera = z.object({
   name: z.string().trim().min(1).max(80),
-  source: z.string().trim().min(1), // rtsp://user:pass@ip:554/stream2, or a file path for demo cameras
+  // rtsp://user:pass@ip:554/stream2, http://phone:8080/video, "push" for a phone browser, or a file path for demo cameras
+  source: z
+    .string()
+    .trim()
+    .min(1)
+    .superRefine((source, ctx) => {
+      const problem = sourceProblem(source);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
   fps: z.number().positive().max(30).default(5),
   enabled: z.boolean().default(true),
 });
@@ -35,6 +56,21 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
     select c.*, (select count(*)::int from zones z where z.camera_id = c.id) as zone_count from cameras c order by c.name`;
 
   app.get("/api/cameras", async () => (await cameras()).map((c) => ({ ...c, source: mask(box.open(c.source)) })));
+
+  /** Why the AI view may be blank: how old the detector's last picture is, and any problem with the address. */
+  app.get("/api/cameras/:id/status", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const [cam] = await sql<{ source: string }[]>`select source from cameras where id = ${id}`;
+    if (!cam) return reply.code(404).send({ error: "not found" });
+    const mtime = await stat(join(config.MEDIA_DIR, "live", `${id}.jpg`)).then(
+      (s) => s.mtimeMs,
+      () => null,
+    );
+    return {
+      preview_age_s: mtime === null ? null : Math.max(0, Math.round((Date.now() - mtime) / 1000)),
+      problem: sourceProblem(box.open(cam.source)),
+    };
+  });
 
   app.post("/api/cameras", async (req, reply) => {
     const c = Camera.parse(req.body);

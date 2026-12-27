@@ -1,3 +1,4 @@
+import { mkdir, rm, utimes, writeFile } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Sql } from "../src/db.js";
@@ -53,6 +54,26 @@ describe("cameras and zones", () => {
     expect(new SecretBox(TEST_SECRETS_KEY).open(row?.source ?? "")).toBe("rtsp://tapo:s3cret@10.0.0.5:554/stream2");
     await api("PATCH", `/api/cameras/${cameraId}`, { source: "rtsp://tapo:n3w@10.0.0.5:554/stream2" });
     expect((await api("GET", "/api/cameras")).json()[0].source).toBe("rtsp://tapo:***@10.0.0.5:554/stream2");
+  });
+
+  it("refuses a phone app's web page as the camera address and explains why", async () => {
+    const res = await api("POST", "/api/cameras", { name: "Phone", source: "https://10.0.0.7:8080" });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().issues.source[0]).toContain("/video");
+    const ok = await api("POST", "/api/cameras", { name: "Phone", source: "https://10.0.0.7:8080/video" });
+    expect(ok.statusCode).toBe(201);
+    await api("DELETE", `/api/cameras/${ok.json().id}`);
+  });
+
+  it("reports how old the detector's last picture is", async () => {
+    expect((await api("GET", `/api/cameras/${cameraId}/status`)).json()).toEqual({ preview_age_s: null, problem: null });
+    const live = new URL("./media/live/", import.meta.url);
+    await mkdir(live, { recursive: true });
+    const file = new URL(`${cameraId}.jpg`, live);
+    await writeFile(file, "jpg");
+    await utimes(file, new Date(Date.now() - 90_000), new Date(Date.now() - 90_000));
+    expect((await api("GET", `/api/cameras/${cameraId}/status`)).json().preview_age_s).toBeGreaterThanOrEqual(89);
+    await rm(file);
   });
 
   it("encrypts rows that were stored before encryption existed", async () => {

@@ -9,6 +9,10 @@ export interface Camera {
   enabled: boolean;
   zone_count: number;
 }
+export interface CameraStatus {
+  preview_age_s: number | null;
+  problem: string | null;
+}
 export interface Zone {
   id: string;
   camera_id: string;
@@ -77,7 +81,11 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     body: json === undefined ? rest.body : JSON.stringify(json),
   });
   if (res.status === 401 && !location.pathname.startsWith("/login")) location.assign("/login");
-  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? res.statusText);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const issue = Object.values<string[]>(body.issues ?? {}).flat()[0]; // say what was wrong, not just "invalid request"
+    throw new ApiError(res.status, issue ?? body.error ?? res.statusText);
+  }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 

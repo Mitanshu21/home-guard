@@ -2,7 +2,8 @@
 
 A clip lists its zones and `truth`: the spans when a subject really is doing the zone's behaviour. An alert is right
 when it lands inside a span for the same zone and subject, allowing LATE_S for dwell and grace. A span counts as caught
-when at least one alert lands in it. Zones with no span are negatives, so any alert there is a false alarm.
+when at least one alert lands in it, or when a right alert for the same zone and subject came less than the zone's
+cooldown before it, since repeats are silenced on purpose. Zones with no span are negatives: any alert there is wrong.
 """
 
 import json
@@ -43,7 +44,8 @@ def alerts(pipe: Pipeline, video: Path, fps: float) -> list[dict[str, Any]]:
 
 def score(clip: dict, fired: list[dict]) -> dict[str, dict[str, int]]:
     kind = {z["name"]: z["kind"] for z in clip["zones"]}
-    truth, caught = clip["truth"], set()
+    cooldown = {z["name"]: z.get("cooldown_s", 60.0) for z in clip["zones"]}
+    truth, caught, right = clip["truth"], set(), []
     counts: dict[str, dict[str, int]] = defaultdict(lambda: {"alerts": 0, "correct": 0, "truth": 0, "caught": 0})
     for a in fired:
         c = counts[kind[a["zone"]]]
@@ -55,7 +57,13 @@ def score(clip: dict, fired: list[dict]) -> dict[str, dict[str, int]]:
         ]
         c["correct"] += bool(hit)
         caught.update(hit)
+        right += [a] if hit else []
     for i, g in enumerate(truth):
+        if any(
+            (a["zone"], a["subject"]) == (g["zone"], g["subject"]) and a["t"] < g["from"] < a["t"] + cooldown[a["zone"]]
+            for a in right
+        ):
+            caught.add(i)
         counts[kind[g["zone"]]]["truth"] += 1
         counts[kind[g["zone"]]]["caught"] += i in caught
     return counts

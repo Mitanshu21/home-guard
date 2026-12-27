@@ -1,5 +1,5 @@
 {
-  "about": "Freely licensed clips for scoring the alert rules. Every clip is under the Pexels licence (https://www.pexels.com/license/): free to use and modify, no attribution required. Clips are downloaded at eval time and never committed. truth null means not labelled yet.",
+  "about": "Freely licensed clips for scoring the alert rules. Every clip is under the Pexels licence (https://www.pexels.com/license/): free to use and modify, no attribution required. Clips are downloaded at eval time and never committed. Labelled from one-second contact sheets; truth null means left out, with the reason in note.",
   "clips": [
     {
       "id": "pexels-6869523",
@@ -7,8 +7,38 @@
       "source": "https://www.pexels.com/video/a-cat-on-top-of-the-dining-table-6869523/",
       "download": "https://www.pexels.com/download/video/6869523/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "dining table",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "dining table",
+          "subject": "pet",
+          "from": 0,
+          "to": 30
+        }
+      ]
     },
     {
       "id": "pexels-4013641",
@@ -17,7 +47,8 @@
       "download": "https://www.pexels.com/download/video/4013641/",
       "licence": "Pexels licence",
       "zones": [],
-      "truth": null
+      "truth": null,
+      "note": "Left out: the frames do not show whether the cat is on the table."
     },
     {
       "id": "pexels-18331178",
@@ -25,8 +56,38 @@
       "source": "https://www.pexels.com/video/a-cat-sitting-on-a-table-next-to-a-chair-18331178/",
       "download": "https://www.pexels.com/download/video/18331178/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "table",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.6
+            ],
+            [
+              1,
+              0.6
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "table",
+          "subject": "pet",
+          "from": 0,
+          "to": 7
+        }
+      ]
     },
     {
       "id": "pexels-6853903",
@@ -34,8 +95,45 @@
       "source": "https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/",
       "download": "https://www.pexels.com/download/video/6853903/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "chair seat",
+          "kind": "surface",
+          "points": [
+            [
+              0.05,
+              0.33
+            ],
+            [
+              0.95,
+              0.33
+            ],
+            [
+              0.95,
+              0.65
+            ],
+            [
+              0.05,
+              0.65
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "chair seat",
+          "subject": "pet",
+          "from": 0,
+          "to": 5.5
+        },
+        {
+          "zone": "chair seat",
+          "subject": "pet",
+          "from": 11.5,
+          "to": 30
+        }
+      ],
+      "note": "The cat jumps off at about 6 s and back on at about 11 s. The camera drifts, so the seat zone is drawn generously."
     },
     {
       "id": "pexels-6865225",
@@ -43,8 +141,38 @@
       "source": "https://www.pexels.com/video/a-cat-on-top-of-a-chair-6865225/",
       "download": "https://www.pexels.com/download/video/6865225/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "chair seat",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.72
+            ],
+            [
+              1,
+              0.72
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "chair seat",
+          "subject": "pet",
+          "from": 0,
+          "to": 28
+        }
+      ]
     },
     {
       "id": "pexels-8473397",
@@ -52,8 +180,32 @@
       "source": "https://www.pexels.com/video/a-dog-standing-on-the-couch-8473397/",
       "download": "https://www.pexels.com/download/video/8473397/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "couch",
+          "kind": "furniture",
+          "points": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "The dog rests its paws on the couch and does not chew it: a negative for chewing."
     },
     {
       "id": "pexels-6953362",
@@ -61,8 +213,32 @@
       "source": "https://www.pexels.com/video/close-up-shot-of-a-dachshund-sitting-on-the-couch-6953362/",
       "download": "https://www.pexels.com/download/video/6953362/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "sofa",
+          "kind": "furniture",
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              1,
+              0.1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "The dog lies still on the sofa while a hand passes by: a negative for chewing."
     },
     {
       "id": "pexels-5728458",
@@ -71,7 +247,8 @@
       "download": "https://www.pexels.com/download/video/5728458/",
       "licence": "Pexels licence",
       "zones": [],
-      "truth": null
+      "truth": null,
+      "note": "Left out: the dog chews a toy on a rug, and no furniture is in view."
     },
     {
       "id": "pexels-853747",
@@ -79,8 +256,32 @@
       "source": "https://www.pexels.com/video/video-of-a-brown-puppy-playing-with-a-ball-853747/",
       "download": "https://www.pexels.com/download/video/853747/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "armchair",
+          "kind": "furniture",
+          "points": [
+            [
+              0.42,
+              0.22
+            ],
+            [
+              1,
+              0.22
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.42,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "The dog lies on the armchair holding a ball: a negative for chewing."
     },
     {
       "id": "pexels-8426776",
@@ -88,8 +289,39 @@
       "source": "https://www.pexels.com/video/a-baby-boy-trying-to-crawl-up-8426776/",
       "download": "https://www.pexels.com/download/video/8426776/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "climbing ramp",
+          "kind": "surface",
+          "points": [
+            [
+              0.33,
+              0.36
+            ],
+            [
+              0.62,
+              0.36
+            ],
+            [
+              0.92,
+              1
+            ],
+            [
+              0.38,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "climbing ramp",
+          "subject": "baby",
+          "from": 0,
+          "to": 12
+        }
+      ],
+      "note": "Close shot: the baby fills more than half the frame height."
     },
     {
       "id": "pexels-3196565",
@@ -98,7 +330,8 @@
       "download": "https://www.pexels.com/download/video/3196565/",
       "licence": "Pexels licence",
       "zones": [],
-      "truth": null
+      "truth": null,
+      "note": "Left out: a close shot of a baby crawling on a rug, with nothing to draw a zone on."
     },
     {
       "id": "pexels-5813758",
@@ -106,8 +339,54 @@
       "source": "https://www.pexels.com/video/vertical-video-of-a-family-watching-together-at-the-living-room-while-the-baby-is-crawling-on-the-floor-5813758/",
       "download": "https://www.pexels.com/download/video/5813758/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "sofa",
+          "kind": "surface",
+          "points": [
+            [
+              0.12,
+              0.58
+            ],
+            [
+              0.9,
+              0.56
+            ],
+            [
+              0.9,
+              0.72
+            ],
+            [
+              0.12,
+              0.75
+            ]
+          ]
+        },
+        {
+          "name": "side table",
+          "kind": "danger",
+          "points": [
+            [
+              0,
+              0.68
+            ],
+            [
+              0.25,
+              0.68
+            ],
+            [
+              0.25,
+              0.85
+            ],
+            [
+              0,
+              0.85
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "Wide view like a wall camera. The baby crawls on the rug and goes near neither zone. Children sit on the sofa."
     },
     {
       "id": "pexels-4555394",
@@ -115,8 +394,39 @@
       "source": "https://www.pexels.com/video/a-kid-running-upstairs-4555394/",
       "download": "https://www.pexels.com/download/video/4555394/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "stairs",
+          "kind": "danger",
+          "points": [
+            [
+              0,
+              0.2
+            ],
+            [
+              1,
+              0.2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "stairs",
+          "subject": "baby",
+          "from": 1,
+          "to": 7
+        }
+      ],
+      "note": "A young child climbs the stairs. Hand-held camera."
     },
     {
       "id": "pexels-5894835",
@@ -124,8 +434,39 @@
       "source": "https://www.pexels.com/video/mom-and-son-going-up-the-stairs-5894835/",
       "download": "https://www.pexels.com/download/video/5894835/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null
+      "zones": [
+        {
+          "name": "stairs",
+          "kind": "danger",
+          "points": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "stairs",
+          "subject": "baby",
+          "from": 0,
+          "to": 15
+        }
+      ],
+      "note": "A toddler walks down the stairs holding a parent's hand. The rule fires on stairs whether or not an adult is there."
     }
   ]
 }

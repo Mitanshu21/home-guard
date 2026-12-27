@@ -42,3 +42,9 @@ def test_rfdetr_maps_coco_ids_and_normalises_boxes():
     found = det(np.zeros((480, 640, 3), np.uint8))
     assert [d.subject for d in found] == ["pet", "baby"]  # the tall person and the chair are dropped
     assert found[0].box == (0.1, 0.1, 0.5, 0.5)
+
+
+def test_repeat_inside_cooldown_counts_as_caught():
+    clip = {**CLIP, "truth": [*CLIP["truth"], {"zone": "table", "subject": "pet", "from": 12.0, "to": 20.0}]}
+    c = score(clip, [{"t": 3.0, "zone": "table", "subject": "pet"}])
+    assert c["surface"]["caught"] == 2

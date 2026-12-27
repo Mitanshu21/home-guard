@@ -54,6 +54,7 @@ def main() -> None:
     e.add_argument("--detectors", default="yolo,rfdetr:nano", help="comma list: yolo, rfdetr:nano|small|medium|large")
     e.add_argument("--fps", type=float, default=5)
     e.add_argument("--json", help="also write the full report, with every alert, here")
+    e.add_argument("--md", help="also write the summary table here")
     args = p.parse_args()
     s = Settings()
     setup_logging(s.log_level)
@@ -68,6 +69,8 @@ def main() -> None:
         report = run(Path(args.manifest), Path(args.clips), args.detectors.split(","), args.fps, s)
         if args.json:
             Path(args.json).write_text(json.dumps(report, indent=2))
+        if args.md:
+            Path(args.md).write_text(markdown(report) + "\n")
         print(markdown(report))
         sys.exit(0)
     from .service import serve

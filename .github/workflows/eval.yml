@@ -29,7 +29,8 @@ jobs:
       - name: Score
         run: |
           homeguard-detector eval eval/clips.json --clips eval/.cache --detectors "${{ inputs.detectors }}" \
-            --json out/report.json | tee out/report.md >> "$GITHUB_STEP_SUMMARY"
+            --json out/report.json --md out/report.md
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Save to the eval-results branch
         run: |
           git config user.name github-actions

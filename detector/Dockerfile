@@ -11,7 +11,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY homeguard ./homeguard
 RUN pip install --no-cache-dir --extra-index-url "$TORCH_INDEX" torch torchvision \
- && pip install --no-cache-dir ".[claude,rfdetr]" \
+ && pip install --no-cache-dir ".[claude,rfdetr,autozones]" \
  && chown -R app /app
 
 USER app

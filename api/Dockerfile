@@ -16,5 +16,6 @@ COPY api/package.json ./
 COPY db/migrations ./migrations
 USER node
 EXPOSE 4000
-HEALTHCHECK --interval=10s CMD wget -qO- localhost:4000/readyz || exit 1
+# 127.0.0.1, not localhost: where localhost resolves to ::1 first (Docker Desktop) the IPv4-only listener refuses it.
+HEALTHCHECK --interval=10s --start-period=30s CMD wget -qO- http://127.0.0.1:4000/readyz || exit 1
 CMD ["node", "dist/index.js"]

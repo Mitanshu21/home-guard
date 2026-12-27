@@ -19,5 +19,5 @@ USER app
 RUN python -c "from ultralytics import YOLO; YOLO('yolo26n.pt')"
 
 ENV MEDIA_DIR=/data/media DETECTOR_MODEL=/app/yolo26n.pt
-HEALTHCHECK --interval=15s --start-period=60s CMD curl -fsS localhost:9100/healthz || exit 1
+HEALTHCHECK --interval=15s --start-period=60s CMD curl -fsS http://127.0.0.1:9100/healthz || exit 1
 CMD ["homeguard-detector", "serve"]

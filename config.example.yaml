@@ -1,0 +1,48 @@
+# Copy to config.yaml (git-ignored) and edit. ${VARS} are read from the environment.
+
+camera:
+  # Tapo: rtsp://<camera account user>:<password>@<camera IP>:554/stream2  (stream2 = low-res, enough for detection)
+  source: "rtsp://${TAPO_USER}:${TAPO_PASS}@192.168.1.50:554/stream2"
+  fps: 5                     # frames analysed per second
+
+detector:
+  model: yolo26n.pt          # downloaded on first run; any Ultralytics model works
+  confidence: 0.35
+  device: mps                # Apple Silicon GPU; use cpu elsewhere
+
+subjects:                    # dog and cat share one subject: small low-res models often mix them up
+  pet: {classes: [dog, cat]}
+  # COCO has no "baby" class: a person box shorter than max_height counts as a baby
+  baby: {classes: [person], max_height: 0.45}   # fraction of frame height; tune for your camera distance
+
+zones:                       # points are fractions of width/height. Draw them: python -m homeguard zones
+  - name: sofa
+    kind: furniture          # chewing, scratching, damage
+    points: [[0.05, 0.55], [0.45, 0.55], [0.45, 0.95], [0.05, 0.95]]
+  - name: dining table
+    kind: surface            # climbing onto it: draw the table top, where feet would be when standing on it
+    points: [[0.55, 0.45], [0.95, 0.45], [0.95, 0.6], [0.55, 0.6]]
+  - name: stairs
+    kind: danger             # any entry alerts
+    points: [[0.8, 0.7], [1.0, 0.7], [1.0, 1.0], [0.8, 1.0]]
+
+rules:
+  furniture: {dwell: 3, min_overlap: 0.3, min_motion: 0.02, subjects: [pet, baby]}
+  surface: {dwell: 1, subjects: [pet, baby]}
+  danger: {dwell: 0.5, subjects: [baby, pet]}
+  grace: 1.0                 # seconds a subject may drop out of view without resetting its timer
+  cooldown: 60               # seconds before the same alert repeats
+
+confirm:                     # optional vision-model check before alerting
+  provider: none             # none | claude | ollama
+  model: ""                  # claude: claude-opus-5-6 (default) or claude-haiku-5-5; ollama: moondream (default), qwen3-vl
+  url: http://localhost:11434  # ollama only
+
+alerts:
+  ntfy:
+    server: https://ntfy.sh
+    topic: "${NTFY_TOPIC}"   # a long random name; anyone who knows it can read your alerts
+  telegram:
+    bot_token: ""            # optional second channel
+    chat_id: ""
+  save_dir: events           # every alert snapshot is also kept here

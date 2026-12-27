@@ -47,6 +47,12 @@ const Zone = z.object({
   enabled: z.boolean().default(true),
 });
 
+/** Parse a PATCH body, keeping only the fields it sent: `.partial()` alone would fill in defaults and reset them. */
+function sent<T extends z.ZodRawShape>(schema: z.ZodObject<T>, body: unknown) {
+  const parsed = schema.partial().parse(body);
+  return Object.fromEntries(Object.entries(parsed).filter(([k]) => k in (body as object))) as typeof parsed;
+}
+
 /** Never send camera passwords to the browser. */
 export const mask = (source: string) => source.replace(/(\/\/[^:/@]+:)[^@]+@/, "$1***@");
 
@@ -72,6 +78,13 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
     };
   });
 
+  /** Find zones again on the next frame; the detector swaps its automatic zones and keeps the user's. */
+  app.post("/api/cameras/:id/scan", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const [row] = await sql`update cameras set scan_requested = true where id = ${id} returning id`;
+    return row ? reply.code(202).send(row) : reply.code(404).send({ error: "not found" });
+  });
+
   app.post("/api/cameras", async (req, reply) => {
     const c = Camera.parse(req.body);
     const [row] =
@@ -82,7 +95,7 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
 
   app.patch("/api/cameras/:id", async (req, reply) => {
     const { id } = Id.parse(req.params);
-    const patch = Camera.partial().parse(req.body);
+    const patch = sent(Camera, req.body);
     if (patch.source?.includes("***"))
       delete patch.source; // masked value sent back unchanged
     else if (patch.source) patch.source = box.seal(patch.source);
@@ -118,8 +131,11 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
 
   app.patch("/api/zones/:id", async (req, reply) => {
     const { id } = Id.parse(req.params);
-    const { points, ...rest } = Zone.partial().parse(req.body);
-    const patch = { ...rest, ...(points && { points: sql.json(points) }) };
+    const { points, ...rest } = sent(Zone, req.body);
+    const keep = (req.body as { keep?: unknown }).keep === true;
+    // Keeping or changing an automatic zone makes it the user's: re-scans leave it alone. Switching it off does not.
+    const mine = keep || points || Object.keys(rest).some((k) => k !== "enabled");
+    const patch = { ...rest, ...(points && { points: sql.json(points) }), ...(mine && { source: "manual" }) };
     const keys = Object.keys(patch) as (keyof typeof patch)[];
     if (!keys.length) return reply.code(400).send({ error: "nothing to update" });
     const [row] = await sql`update zones set ${sql(patch, keys)} where id = ${id} returning *`;

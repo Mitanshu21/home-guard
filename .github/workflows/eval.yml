@@ -22,18 +22,20 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: detector/pyproject.toml }
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
-      - name: Install detector with RF-DETR
+      - name: Install detector with RF-DETR and the zone finder
         working-directory: detector
         run: |
           pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
-          pip install -e ".[rfdetr]"
+          pip install -e ".[rfdetr,autozones]"
       - name: Download clips and contact sheets
         run: python eval/fetch.py --sheets out/sheets
       - name: Score
         run: |
           homeguard-detector eval eval/clips.json --clips eval/.cache --detectors "${{ inputs.detectors }}" \
             --json out/report.json --md out/report.md
-          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+          homeguard-detector eval eval/clips.json --clips eval/.cache --detectors "${{ inputs.detectors }}" \
+            --auto-zones --json out/report-auto.json --md out/report-auto.md
+          cat out/report.md out/report-auto.md >> "$GITHUB_STEP_SUMMARY"
       - name: Render demo GIFs
         if: inputs.demos != ''
         env: { DEMOS: "${{ inputs.demos }}" }

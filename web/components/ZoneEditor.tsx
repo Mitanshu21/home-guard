@@ -14,7 +14,7 @@ const HINT: Record<Kind, string> = {
 
 /** Click on the frame to place corners; zones are stored as fractions so they fit any resolution. */
 export function ZoneEditor({ cameraId }: { cameraId: string }) {
-  const { data: zones, mutate } = useSWR<Zone[]>(`/cameras/${cameraId}/zones`, fetcher);
+  const { data: zones, mutate } = useSWR<Zone[]>(`/cameras/${cameraId}/zones`, fetcher, { refreshInterval: 5000 });
   const [points, setPoints] = useState<[number, number][]>([]);
   const [kind, setKind] = useState<Kind>("furniture");
   const [name, setName] = useState("");
@@ -43,6 +43,10 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
   };
   const toggle = async (z: Zone) => {
     await api(`/zones/${z.id}`, { method: "PATCH", json: { enabled: !z.enabled } });
+    await mutate();
+  };
+  const keep = async (z: Zone) => {
+    await api(`/zones/${z.id}`, { method: "PATCH", json: { keep: true } });
     await mutate();
   };
 
@@ -113,11 +117,19 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
             <div key={z.id} className="flex items-center gap-3 p-3 text-sm">
               <span className="size-3 rounded-sm" style={{ background: COLOR[z.kind] }} />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{z.name}</div>
+                <div className="flex items-center gap-1.5 truncate font-medium">
+                  {z.name}
+                  {z.source === "auto" && <span className="rounded bg-white/10 px-1.5 text-[10px] font-normal text-neutral-400">auto</span>}
+                </div>
                 <div className="text-xs text-neutral-500">
                   {KIND_LABEL[z.kind]} · {z.subjects.join(", ")} · alerts after {z.dwell_s ?? DEFAULT_WAIT[z.kind]} s
                 </div>
               </div>
+              {z.source === "auto" && (
+                <button type="button" className="text-xs text-neutral-400 hover:text-white" onClick={() => keep(z)}>
+                  Keep
+                </button>
+              )}
               <button type="button" className="text-xs text-neutral-400 hover:text-white" onClick={() => toggle(z)}>
                 {z.enabled ? "On" : "Off"}
               </button>
@@ -126,7 +138,9 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
               </button>
             </div>
           ))}
-          {zones?.length === 0 && <p className="p-3 text-sm text-neutral-500">No zones yet.</p>}
+          {zones?.length === 0 && (
+            <p className="p-3 text-sm text-neutral-500">No zones yet. Sofas, beds, chairs and tables are found automatically.</p>
+          )}
         </div>
       </div>
     </div>

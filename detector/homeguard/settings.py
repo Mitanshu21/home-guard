@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     detector: Literal["yolo", "rfdetr"] = "yolo"
     model: str = "yolo26n.pt"  # YOLO weights file
     rfdetr_size: Literal["nano", "small", "medium", "large"] = "nano"  # the RF-DETR sizes under Apache 2.0
+    auto_zones: bool = True  # find sofas, chairs, tables (and stairs, stoves) on a camera with no zones
+    auto_zones_model: str = "yolo26m-seg.pt"
+    auto_danger: bool = True  # needs the autozones extra (Grounding DINO); skipped with a warning without it
+    auto_danger_model: str = "IDEA-Research/grounding-dino-tiny"
+    rescan_hours: float = 24.0
     device: str | None = None  # "mps" on Apple Silicon, "cuda", or None for auto/CPU
     confidence: float = 0.35
     baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby

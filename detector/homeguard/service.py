@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import observability
+from .autozones import Scanner
 from .confirm import make_confirmer
 from .detection import DETECTORS
 from .settings import Settings
@@ -21,6 +22,7 @@ def serve(s: Settings) -> None:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopping.set())
     store, detector, confirm = Store(s.database_url, s.secrets_key), DETECTORS[s.detector](s), make_confirmer(s)
+    scanner = Scanner(s) if s.auto_zones else None
     workers: dict[str, CameraWorker] = {}
 
     def health() -> dict:
@@ -37,12 +39,12 @@ def serve(s: Settings) -> None:
                 for cid in [c for c, w in workers.items() if wanted.get(c) != w.cam]:
                     workers.pop(cid).stop.set()  # removed, disabled or edited: restart with new config
                 for cid in wanted.keys() - workers.keys():
-                    workers[cid] = CameraWorker(wanted[cid], s, store, detector, confirm, pool)
+                    workers[cid] = CameraWorker(wanted[cid], s, store, detector, confirm, pool, scanner)
                     workers[cid].start()
             for cid, w in list(workers.items()):
                 if not w.is_alive() and not w.stop.is_set():
                     log.error("camera worker died, restarting", extra={"camera": w.cam.name})
-                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool)
+                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool, scanner)
                     workers[cid].start()
             stopping.wait(s.reload_interval_s)
         for w in workers.values():

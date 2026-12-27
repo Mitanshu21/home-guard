@@ -115,6 +115,19 @@ describe("cameras and zones", () => {
     expect(await revision()).toBeGreaterThan(before);
   });
 
+  it("keeps automatic zones apart from the user's and asks the detector to scan again", async () => {
+    const [auto] = await sql<{ id: string }[]>`
+      insert into zones (camera_id, name, kind, points, source, cooldown_s)
+      values (${cameraId}, 'chair', 'surface', '[[0,0],[1,0],[1,1]]', 'auto', 30) returning id`;
+    const off = (await api("PATCH", `/api/zones/${auto?.id}`, { enabled: false })).json();
+    expect(off).toMatchObject({ enabled: false, source: "auto", cooldown_s: 30 }); // other settings stay as they were
+    expect((await api("PATCH", `/api/zones/${auto?.id}`, { keep: true })).json().source).toBe("manual");
+    expect((await api("POST", `/api/cameras/${cameraId}/scan`)).statusCode).toBe(202);
+    const [cam] = await sql<{ scan_requested: boolean }[]>`select scan_requested from cameras where id = ${cameraId}`;
+    expect(cam?.scan_requested).toBe(true);
+    await sql`delete from zones where id = ${auto?.id ?? ""}`;
+  });
+
   it("lists events with a cursor and serves their snapshots", async () => {
     for (let i = 0; i < 3; i++)
       await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, snapshot, status)

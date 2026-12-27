@@ -6,11 +6,11 @@ import { useState } from "react";
 import useSWR from "swr";
 import { LivePreview } from "@/components/LivePreview";
 import { ZoneEditor } from "@/components/ZoneEditor";
-import { type Camera, fetcher } from "@/lib/api";
+import { api, type Camera, fetcher } from "@/lib/api";
 
 export default function CameraPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: cameras } = useSWR<Camera[]>("/cameras", fetcher);
+  const { data: cameras, mutate } = useSWR<Camera[]>("/cameras", fetcher, { refreshInterval: 5000 });
   const [view, setView] = useState<"ai" | "live">("ai");
   const camera = cameras?.find((c) => c.id === id);
 
@@ -53,7 +53,29 @@ export default function CameraPage() {
         />
       )}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Zones</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Zones</h2>
+            <p className="text-xs text-neutral-500">
+              {camera?.scan_requested
+                ? "Looking for sofas, beds, chairs and tables…"
+                : camera?.zones_scanned_at
+                  ? `Found automatically ${new Date(camera.zones_scanned_at).toLocaleString()}. Keep the ones you want, switch off the rest, or draw your own.`
+                  : "Zones appear automatically once the detector sees the camera."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            disabled={camera?.scan_requested}
+            onClick={async () => {
+              await api(`/cameras/${id}/scan`, { method: "POST" });
+              await mutate();
+            }}
+          >
+            Find zones again
+          </button>
+        </div>
         <ZoneEditor cameraId={id} />
       </section>
     </div>

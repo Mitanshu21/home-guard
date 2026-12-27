@@ -55,6 +55,7 @@ def main() -> None:
     e.add_argument("--fps", type=float, default=5)
     e.add_argument("--json", help="also write the full report, with every alert, here")
     e.add_argument("--md", help="also write the summary table here")
+    e.add_argument("--auto-zones", action="store_true", help="find zones automatically, not the drawn ones")
     args = p.parse_args()
     s = Settings()
     setup_logging(s.log_level)
@@ -66,7 +67,7 @@ def main() -> None:
         from .evaluate import markdown, run
 
         logging.getLogger().setLevel(logging.WARNING)
-        report = run(Path(args.manifest), Path(args.clips), args.detectors.split(","), args.fps, s)
+        report = run(Path(args.manifest), Path(args.clips), args.detectors.split(","), args.fps, s, args.auto_zones)
         if args.json:
             Path(args.json).write_text(json.dumps(report, indent=2))
         if args.md:

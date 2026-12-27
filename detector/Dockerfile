@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir --extra-index-url "$TORCH_INDEX" torch torchvisio
 
 USER app
 # Bake the model into the image so the first start needs no download.
-RUN python -c "from ultralytics import YOLO; YOLO('yolo26n.pt')"
+RUN python -c "from ultralytics import YOLO; YOLO('yolo26n.pt'); YOLO('yolo26m-seg.pt')"
 
-ENV MEDIA_DIR=/data/media DETECTOR_MODEL=/app/yolo26n.pt
+ENV MEDIA_DIR=/data/media DETECTOR_MODEL=/app/yolo26n.pt DETECTOR_AUTO_ZONES_MODEL=/app/yolo26m-seg.pt
 HEALTHCHECK --interval=15s --start-period=60s CMD curl -fsS http://127.0.0.1:9100/healthz || exit 1
 CMD ["homeguard-detector", "serve"]

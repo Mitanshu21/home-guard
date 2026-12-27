@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from concurrent.futures import Executor, Future
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +39,7 @@ class CameraWorker(threading.Thread):
     detector: Detector
     confirm: Confirmer
     pool: Executor
+    scanner: Callable[[np.ndarray], list[dict]] | None = None
     stop: threading.Event = field(default_factory=threading.Event)
     last_frame: float = field(default_factory=time.time)  # start "fresh" so a slow first connect isn't stale
 
@@ -56,12 +58,15 @@ class CameraWorker(threading.Thread):
         history: deque[np.ndarray] = deque(maxlen=max(1, int(self.s.clip_pre_s * self.cam.fps)))
         raw: deque[np.ndarray] = deque(maxlen=3)
         clips: list[_Clip] = []
-        next_preview = 0.0
+        next_preview, scan_due = 0.0, self._scan_due()
         log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
         for t, frame in camera.frames(self.source(), self.cam.fps, live=True, stop=self.stop):
             self.last_frame = time.time()
             FRAMES.labels(self.cam.name).inc()
             LAST_FRAME.labels(self.cam.name).set(self.last_frame)
+            if scan_due:  # once per start: the new zones restart this worker through the config revision
+                scan_due = False
+                self.pool.submit(self._scan, frame)
             step = pipe.step(t, frame)
             raw.append(frame)
             history.append(step.view)
@@ -80,6 +85,22 @@ class CameraWorker(threading.Thread):
                 media.write_jpeg(self._path("live", f"{self.cam.id}.jpg"), step.view, 75)
                 media.write_jpeg(self._path("live", f"{self.cam.id}.raw.jpg"), frame, 75)  # for the zone editor
         log.info("camera stopped", extra={"camera": self.cam.name})
+
+    def _scan_due(self) -> bool:
+        c = self.cam
+        if self.scanner is None:
+            return False
+        if c.scan_requested or (c.scanned_at is None and not c.any_zones):
+            return True
+        return c.scanned_at is not None and time.time() - c.scanned_at > self.s.rescan_hours * 3600
+
+    def _scan(self, frame: np.ndarray) -> None:
+        assert self.scanner is not None
+        try:
+            added = self.store.replace_auto_zones(self.cam.id, self.scanner(frame))
+            log.info("zones scanned", extra={"camera": self.cam.name, "added": added})
+        except Exception:
+            log.exception("zone scan failed", extra={"camera": self.cam.name})
 
     def _path(self, kind: str, name: str) -> Path:
         return self.s.media_dir / kind / name

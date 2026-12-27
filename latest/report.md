@@ -2,9 +2,9 @@
 
 | Detector | Alert | Precision | Recall | ms/frame (CPU) |
 |---|---|---|---|---|
-| yolo | chewing | 0% (0/2) | n/a (0) | 38.7 |
-| yolo | climbing | 80% (4/5) | 83% (5/6) | 38.7 |
-| yolo | danger zone | 100% (1/1) | 50% (1/2) | 38.7 |
-| rfdetr:nano | chewing | 0% (0/2) | n/a (0) | 235.5 |
-| rfdetr:nano | climbing | 80% (4/5) | 83% (5/6) | 235.5 |
-| rfdetr:nano | danger zone | 100% (1/1) | 50% (1/2) | 235.5 |
+| yolo | chewing | 0% (0/2) | n/a (0) | 18.6 |
+| yolo | climbing | 80% (4/5) | 83% (5/6) | 18.6 |
+| yolo | danger zone | 100% (1/1) | 50% (1/2) | 18.6 |
+| rfdetr:nano | chewing | 0% (0/2) | n/a (0) | 165.9 |
+| rfdetr:nano | climbing | 80% (4/5) | 83% (5/6) | 165.9 |
+| rfdetr:nano | danger zone | 100% (1/1) | 50% (1/2) | 165.9 |

@@ -8,22 +8,12 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from .autozones import box_iou
 from .media import zones_from_json
 from .rules import Event, Zone
 from .secrets import open_secret
 
 log = logging.getLogger(__name__)
-
-
-def box_iou(a: list, b: list) -> float:
-    """Overlap of two polygons' bounding boxes: enough to spot the same sofa found twice."""
-    ax, ay = [p[0] for p in a], [p[1] for p in a]
-    bx, by = [p[0] for p in b], [p[1] for p in b]
-    ax1, ay1, ax2, ay2 = min(ax), min(ay), max(ax), max(ay)
-    bx1, by1, bx2, by2 = min(bx), min(by), max(bx), max(by)
-    inter = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(0.0, min(ay2, by2) - max(ay1, by1))
-    union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - inter
-    return inter / union if union > 0 else 0.0
 
 
 @dataclass(frozen=True)

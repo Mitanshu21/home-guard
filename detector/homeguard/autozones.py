@@ -1,8 +1,10 @@
 """Find zones without drawing: furniture from a segmentation model, danger areas from an open-vocabulary detector.
 
-Sofas, beds and chairs become chewing zones. Chairs and tables also get a climbing strip: the upper part of the
-outline, where a subject's feet are when it stands on top (the lower part is legs, where feet on the floor land).
-COCO, which the segmentation models know, has no stairs or stove, so those come from a detector that takes words.
+Sofas and beds become chewing zones. Chairs and tables become climbing strips: the upper part of the outline, where
+a subject's feet are when it stands on top (the lower part is legs, where feet on the floor land). Chairs get no
+chewing zone, since a pet sitting on one moves enough to look like chewing. COCO, which the segmentation models
+know, has no stairs or stove, so those come from a detector that takes words; a find that is really a piece of
+furniture the segmentation model already named is dropped, because that detector calls many things stairs.
 """
 
 import logging
@@ -19,7 +21,7 @@ from .settings import Settings
 log = logging.getLogger(__name__)
 
 Point = tuple[float, float]
-CHEW = {"couch": "sofa", "bed": "bed", "chair": "chair"}
+CHEW = {"couch": "sofa", "bed": "bed"}
 CLIMB = {"chair": "chair", "dining table": "table"}
 DANGER = ("stairs", "stove")
 TOP_SHARE = 0.65  # the climbing strip keeps this much of the outline's height, unless the frame cuts the legs off
@@ -68,6 +70,15 @@ def zones_from(found: list[Found]) -> list[dict]:
         if f.label in DANGER:
             add(f.label, "danger", f.polygon)
     return zones
+
+
+def box_iou(a: list, b: list) -> float:
+    """Overlap of two polygons' bounding boxes."""
+    ax, ay, bx, by = [p[0] for p in a], [p[1] for p in a], [p[0] for p in b], [p[1] for p in b]
+    w = max(0.0, min(max(ax), max(bx)) - max(min(ax), min(bx)))
+    inter = w * max(0.0, min(max(ay), max(by)) - max(min(ay), min(by)))
+    union = (max(ax) - min(ax)) * (max(ay) - min(ay)) + (max(bx) - min(bx)) * (max(by) - min(by)) - inter
+    return inter / union if union > 0 else 0.0
 
 
 def mask_polygon(mask: np.ndarray) -> list[Point]:
@@ -147,7 +158,7 @@ class DangerFinder:
         with torch.no_grad():
             outputs = self.model(**inputs)
         r = self.processor.post_process_grounded_object_detection(
-            outputs, inputs.input_ids, threshold=0.35, text_threshold=0.3, target_sizes=[(h, w)]
+            outputs, inputs.input_ids, threshold=0.4, text_threshold=0.35, target_sizes=[(h, w)]
         )[0]
         labels = r.get("text_labels", r.get("labels"))
         return [
@@ -182,5 +193,7 @@ class Scanner:
                     self._danger = DangerFinder(self.s)
                 except Exception as e:  # noqa: BLE001 - optional: without it, danger zones are drawn by hand
                     log.warning("danger areas will not be found automatically", extra={"error": str(e)})
-            found = self._segment(frame) + (self._danger(frame) if self._danger else [])
-        return zones_from(found)
+            furniture = self._segment(frame)
+            danger = self._danger(frame) if self._danger else []
+        danger = [d for d in danger if not any(box_iou(d.polygon, f.polygon) > 0.3 for f in furniture)]
+        return zones_from(furniture + danger)

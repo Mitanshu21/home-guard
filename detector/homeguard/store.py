@@ -1,5 +1,6 @@
 """PostgreSQL access: read cameras and zones, write events. Alert delivery is the API's job (outbox pattern)."""
 
+import logging
 import threading
 from dataclasses import dataclass
 
@@ -8,6 +9,9 @@ from psycopg.rows import dict_row
 
 from .media import zones_from_json
 from .rules import Event, Zone
+from .secrets import open_secret
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -20,7 +24,8 @@ class CameraConfig:
 
 
 class Store:
-    def __init__(self, url: str):
+    def __init__(self, url: str, secrets_key: str | None = None):
+        self._key = secrets_key
         self._conn = psycopg.connect(url, autocommit=True, row_factory=dict_row)
         self._lock = threading.Lock()  # one connection shared by worker threads; volume is a few writes a minute
 
@@ -44,7 +49,17 @@ class Store:
                    from cameras c left join zones z on z.camera_id = c.id
                    where c.enabled group by c.id order by c.name"""
             ).fetchall()
-        return [CameraConfig(r["id"], r["name"], r["source"], r["fps"], zones_from_json(r["zones"])) for r in rows]
+        cameras = []
+        for r in rows:
+            try:
+                source = open_secret(r["source"], self._key)
+            except Exception as e:  # noqa: BLE001 - wrong or missing key: skip this camera, keep the others running
+                log.error(
+                    "cannot decrypt camera source", extra={"camera": r["name"], "error": str(e) or type(e).__name__}
+                )
+                continue
+            cameras.append(CameraConfig(r["id"], r["name"], source, r["fps"], zones_from_json(r["zones"])))
+        return cameras
 
     def insert_event(self, camera_id: str, event: Event, note: str, snapshot: str, suppressed: bool) -> int:
         row = self._one(

@@ -5,12 +5,16 @@ import { seedAdmin } from "../src/auth.js";
 import { type Config, loadConfig } from "../src/config.js";
 import { connect, migrate, type Sql } from "../src/db.js";
 
+// Test-only key (32 bytes of 0x01). Also used by detector/tests/test_secrets.py to check both sides agree.
+export const TEST_SECRETS_KEY = Buffer.alloc(32, 1).toString("base64");
+
 export const ADMIN = { email: "admin@example.com", password: "correct horse battery" };
 
 export function testConfig(): Config {
   return loadConfig({
     DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://homeguard:homeguard@localhost:5432/homeguard_test",
-    JWT_SECRET: "test-secret-that-is-long-enough-for-hs256",
+    JWT_SECRET: "test-secret-that-is-long-enough-for-hs256", // gitleaks:allow (test-only value)
+    SECRETS_KEY: TEST_SECRETS_KEY,
     ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
     MEDIA_DIR: fileURLToPath(new URL("./media", import.meta.url)),

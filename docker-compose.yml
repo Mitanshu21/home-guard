@@ -28,6 +28,7 @@ services:
     environment:
       DATABASE_URL: *db-url
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SECRETS_KEY: &secrets-key ${SECRETS_KEY:?set SECRETS_KEY in .env (openssl rand -base64 32)}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       GO2RTC_URL: http://go2rtc:1984
@@ -42,6 +43,7 @@ services:
     build: { context: detector }
     environment:
       DATABASE_URL: *db-url
+      SECRETS_KEY: *secrets-key
       DETECTOR_GO2RTC_RTSP: rtsp://go2rtc:8554
       DETECTOR_DEVICE: ${DETECTOR_DEVICE:-cpu}
       DETECTOR_CONFIRM_PROVIDER: ${DETECTOR_CONFIRM_PROVIDER:-none}

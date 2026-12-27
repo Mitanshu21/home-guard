@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     database_url: str = Field("postgresql://homeguard:homeguard@localhost:5432/homeguard", alias="DATABASE_URL")
     media_dir: Path = Field(Path("data/media"), alias="MEDIA_DIR")
+    secrets_key: str | None = Field(None, alias="SECRETS_KEY")  # same key as the API; decrypts camera sources
     detector: str = "yolo"
     model: str = "yolo26n.pt"
     device: str | None = None  # "mps" on Apple Silicon, "cuda", or None for auto/CPU

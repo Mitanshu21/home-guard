@@ -1,11 +1,13 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Sql } from "./db.js";
+import type { SecretBox } from "./secrets.js";
 
 /** Register each camera in go2rtc under its id, so the dashboard and detector share one camera connection. */
-export async function syncStreams(sql: Sql, base: string | undefined, log: FastifyBaseLogger): Promise<void> {
+export async function syncStreams(sql: Sql, box: SecretBox, base: string | undefined, log: FastifyBaseLogger): Promise<void> {
   if (!base) return;
   const cameras = await sql<{ id: string; source: string }[]>`select id, source from cameras`;
-  for (const { id, source } of cameras) {
+  for (const { id, source: stored } of cameras) {
+    const source = box.open(stored);
     const src = source.includes("://") ? source : `ffmpeg:${source}#video=h264`; // files (demo cameras) need transcoding
     const url = `${base}/api/streams?name=${encodeURIComponent(id)}&src=${encodeURIComponent(src)}`;
     const res = await fetch(url, { method: "PUT", signal: AbortSignal.timeout(5_000) }).catch((err: Error) => err);

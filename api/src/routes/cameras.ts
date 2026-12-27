@@ -29,16 +29,16 @@ const Zone = z.object({
 /** Never send camera passwords to the browser. */
 export const mask = (source: string) => source.replace(/(\/\/[^:/@]+:)[^@]+@/, "$1***@");
 
-export default async function cameraRoutes(app: FastifyInstance, { sql, config, log }: Deps) {
-  const sync = () => void syncStreams(sql, config.GO2RTC_URL, log);
+export default async function cameraRoutes(app: FastifyInstance, { sql, config, box, log }: Deps) {
+  const sync = () => void syncStreams(sql, box, config.GO2RTC_URL, log);
   const cameras = () => sql<{ source: string }[]>`
     select c.*, (select count(*)::int from zones z where z.camera_id = c.id) as zone_count from cameras c order by c.name`;
 
-  app.get("/api/cameras", async () => (await cameras()).map((c) => ({ ...c, source: mask(c.source) })));
+  app.get("/api/cameras", async () => (await cameras()).map((c) => ({ ...c, source: mask(box.open(c.source)) })));
 
   app.post("/api/cameras", async (req, reply) => {
     const c = Camera.parse(req.body);
-    const [row] = await sql`insert into cameras ${sql(c, "name", "source", "fps", "enabled")} returning id`;
+    const [row] = await sql`insert into cameras ${sql({ ...c, source: box.seal(c.source) }, "name", "source", "fps", "enabled")} returning id`;
     sync();
     return reply.code(201).send(row);
   });
@@ -47,6 +47,7 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
     const { id } = Id.parse(req.params);
     const patch = Camera.partial().parse(req.body);
     if (patch.source?.includes("***")) delete patch.source; // masked value sent back unchanged
+    else if (patch.source) patch.source = box.seal(patch.source);
     const keys = Object.keys(patch) as (keyof typeof patch)[];
     if (!keys.length) return { id };
     const [row] = await sql`update cameras set ${sql(patch, keys)} where id = ${id} returning id`;

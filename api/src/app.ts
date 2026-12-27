@@ -12,17 +12,19 @@ import authRoutes from "./routes/auth.js";
 import cameraRoutes from "./routes/cameras.js";
 import channelRoutes from "./routes/channels.js";
 import eventRoutes from "./routes/events.js";
+import { SecretBox } from "./secrets.js";
 
 export interface Deps {
   sql: Sql;
   config: Config;
   auth: Auth;
+  box: SecretBox;
   log: FastifyBaseLogger;
 }
 
 export async function buildApp(sql: Sql, config: Config, logger: boolean | object = true): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy: true });
-  const deps: Deps = { sql, config, auth: new Auth(config.JWT_SECRET), log: app.log };
+  const deps: Deps = { sql, config, auth: new Auth(config.JWT_SECRET), box: new SecretBox(config.SECRETS_KEY), log: app.log };
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false });

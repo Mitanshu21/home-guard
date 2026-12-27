@@ -88,6 +88,7 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | Variable | Default | What it does |
 |---|---|---|
 | `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | required | Database password, session signing key (32+ chars), first admin account |
+| `SECRETS_KEY` | required | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts camera URLs (which hold passwords) in the database. Back it up: without it, cameras must be added again |
 | `HTTP_PORT` | 8080 | Port Caddy publishes |
 | `PUBLIC_URL` | - | Base URL used for "open event" links in alerts |
 | `COOKIE_SECURE` | false | Set `true` when served over HTTPS |
@@ -151,8 +152,8 @@ Real, measured in a Linux cloud machine (Intel Xeon 2.3 GHz, 4 threads, CPU only
 
 | Test | Result |
 |---|---|
-| Detector unit tests (rules, zones, motion gate, cooldown, grace, per-zone settings, subject mapping, overlay, H.264 clip round trip) | 12 pass; ruff and mypy clean |
-| API tests against real PostgreSQL 16 (auth, password masking, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up) | 13 pass; type check clean |
+| Detector unit tests (rules, zones, motion gate, cooldown, grace, per-zone settings, subject mapping, overlay, H.264 clip round trip, decrypting what the API encrypted) | 15 pass; ruff and mypy clean |
+| API tests against real PostgreSQL 16 (auth, camera URLs encrypted at rest and masked, tamper and wrong-key rejection, encrypting old plain-text rows, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up) | 19 pass; type check clean |
 | Dashboard | Next.js production build passes; screenshots above from the running stack |
 | Full stack in Docker Compose (PostgreSQL, go2rtc, API, web, Caddy) with the detector running natively against it, demo camera through go2rtc | Climbing, danger and chewing alerts all fired; alerts with JPEG snapshots reached a local stand-in ntfy server as urgent pushes with a link; clips attached; media and live video refused without login |
 | Live video through the authenticated proxy | go2rtc's MSE stream delivered 131 KB of video in 6 s over the websocket |
@@ -169,7 +170,6 @@ Not tested: running the detector as a container (its image builds in CI, but the
 - **Missed events:** dark rooms and infrared, subjects hidden behind furniture or far from the camera, babies lying down or crawling (often not detected as a person), motion below the threshold.
 - **False alarms:** a flat image can't tell "on the table" from "behind the table", and a sitting adult can look baby-sized. Careful zones, a camera mounted high and a confirm model reduce both.
 - **Baby detection is a size rule**, not a baby detector. Tune `DETECTOR_BABY_MAX_HEIGHT` by watching the AI view.
-- **Camera passwords are stored in plain text in PostgreSQL** (never sent to the browser). Keep the database private.
 
 ## Project layout
 

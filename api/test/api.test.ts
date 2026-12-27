@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Sql } from "../src/db.js";
-import { ADMIN, app as build, freshDb, loggedIn } from "./setup.js";
+import { SecretBox, sealPlaintextSources } from "../src/secrets.js";
+import { ADMIN, app as build, freshDb, loggedIn, TEST_SECRETS_KEY } from "./setup.js";
 
 let sql: Sql;
 let app: FastifyInstance;
@@ -45,8 +46,23 @@ describe("cameras and zones", () => {
     const [camera] = (await api("GET", "/api/cameras")).json();
     expect(camera.source).toBe("rtsp://tapo:***@10.0.0.5:554/stream2");
     await api("PATCH", `/api/cameras/${cameraId}`, { source: camera.source, fps: 4 }); // masked value is ignored
-    const [row] = await sql`select source, fps from cameras`;
-    expect(row).toMatchObject({ source: "rtsp://tapo:s3cret@10.0.0.5:554/stream2", fps: 4 });
+    const [row] = await sql<{ source: string; fps: number }[]>`select source, fps from cameras`;
+    expect(row?.fps).toBe(4);
+    expect(row?.source).toMatch(/^enc:v1:/); // encrypted at rest
+    expect(row?.source).not.toContain("s3cret");
+    expect(new SecretBox(TEST_SECRETS_KEY).open(row?.source ?? "")).toBe("rtsp://tapo:s3cret@10.0.0.5:554/stream2");
+    await api("PATCH", `/api/cameras/${cameraId}`, { source: "rtsp://tapo:n3w@10.0.0.5:554/stream2" });
+    expect((await api("GET", "/api/cameras")).json()[0].source).toBe("rtsp://tapo:***@10.0.0.5:554/stream2");
+  });
+
+  it("encrypts rows that were stored before encryption existed", async () => {
+    await sql`insert into cameras (name, source) values ('Legacy', 'rtsp://old:pw@10.0.0.9/stream2')`;
+    const box = new SecretBox(TEST_SECRETS_KEY);
+    expect(await sealPlaintextSources(sql, box)).toBe(1);
+    expect(await sealPlaintextSources(sql, box)).toBe(0); // idempotent
+    const [legacy] = await sql<{ source: string }[]>`select source from cameras where name = 'Legacy'`;
+    expect(box.open(legacy?.source ?? "")).toBe("rtsp://old:pw@10.0.0.9/stream2");
+    await sql`delete from cameras where name = 'Legacy'`;
   });
 
   it("validates and stores zones, bumping the config revision", async () => {

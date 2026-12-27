@@ -55,4 +55,4 @@ flowchart LR
 - Every `/api` route, media file and live stream needs a session. Media paths are served from one root with traversal blocked.
 - Camera passwords are never returned to the browser; channel tokens are shown as `***`.
 - Only Caddy publishes a port. go2rtc, PostgreSQL and the services' metrics stay on the internal network.
-- Known gap: camera RTSP credentials are stored in plain text in PostgreSQL. Encrypting them at rest (or using env-provided secrets) is the next step.
+- Camera sources (RTSP URLs with passwords) are encrypted at rest with AES-256-GCM. The key (`SECRETS_KEY`) lives only in the environment of the API and detector, never in the database or the repo. Rows written before encryption are encrypted on API start-up and every minute after. The `enc:v1:` prefix leaves room to rotate keys later.

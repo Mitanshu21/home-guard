@@ -20,7 +20,7 @@ def serve(s: Settings) -> None:
     stopping = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopping.set())
-    store, detector, confirm = Store(s.database_url), DETECTORS[s.detector](s), make_confirmer(s)
+    store, detector, confirm = Store(s.database_url, s.secrets_key), DETECTORS[s.detector](s), make_confirmer(s)
     workers: dict[str, CameraWorker] = {}
 
     def health() -> dict:

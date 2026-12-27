@@ -7,6 +7,9 @@ on:
       detectors:
         description: "Comma list: yolo, rfdetr:nano|small|medium|large"
         default: "yolo,rfdetr:nano,rfdetr:small"
+      demos:
+        description: "Clip ids to render as README GIFs (space separated, optional)"
+        default: ""
 
 permissions:
   contents: write
@@ -31,6 +34,10 @@ jobs:
           homeguard-detector eval eval/clips.json --clips eval/.cache --detectors "${{ inputs.detectors }}" \
             --json out/report.json --md out/report.md
           cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Render demo GIFs
+        if: inputs.demos != ''
+        env: { DEMOS: "${{ inputs.demos }}" }
+        run: python eval/demo.py out/demos $DEMOS
       - name: Save to the eval-results branch
         run: |
           git config user.name github-actions

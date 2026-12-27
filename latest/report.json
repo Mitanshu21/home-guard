@@ -2,9 +2,10 @@
   "clips": 11,
   "missing": [],
   "fps": 5,
+  "auto_zones": false,
   "detectors": {
     "yolo": {
-      "ms_per_frame": 37.4,
+      "ms_per_frame": 38.7,
       "totals": {
         "surface": {
           "alerts": 5,
@@ -30,6 +31,7 @@
           {
             "t": 1.0,
             "zone": "dining table",
+            "kind": "surface",
             "subject": "pet"
           }
         ],
@@ -37,6 +39,7 @@
           {
             "t": 1.0,
             "zone": "table",
+            "kind": "surface",
             "subject": "pet"
           }
         ],
@@ -44,6 +47,7 @@
           {
             "t": 1.0,
             "zone": "chair seat",
+            "kind": "surface",
             "subject": "pet"
           }
         ],
@@ -51,6 +55,7 @@
           {
             "t": 1.0,
             "zone": "chair seat",
+            "kind": "surface",
             "subject": "pet"
           }
         ],
@@ -58,6 +63,7 @@
           {
             "t": 9.6,
             "zone": "couch",
+            "kind": "furniture",
             "subject": "pet"
           }
         ],
@@ -65,6 +71,7 @@
           {
             "t": 3.2,
             "zone": "sofa",
+            "kind": "furniture",
             "subject": "pet"
           }
         ],
@@ -74,6 +81,7 @@
           {
             "t": 1.0,
             "zone": "sofa",
+            "kind": "surface",
             "subject": "baby"
           }
         ],
@@ -81,6 +89,99 @@
           {
             "t": 6.2,
             "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": []
+      }
+    },
+    "rfdetr:nano": {
+      "ms_per_frame": 235.5,
+      "totals": {
+        "surface": {
+          "alerts": 5,
+          "correct": 4,
+          "truth": 6,
+          "caught": 5
+        },
+        "furniture": {
+          "alerts": 2,
+          "correct": 0,
+          "truth": 0,
+          "caught": 0
+        },
+        "danger": {
+          "alerts": 1,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [
+          {
+            "t": 1.0,
+            "zone": "dining table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-18331178": [
+          {
+            "t": 1.0,
+            "zone": "table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 9.4,
+            "zone": "couch",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-853747": [],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 1.0,
+            "zone": "sofa",
+            "kind": "surface",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.2,
+            "zone": "stairs",
+            "kind": "danger",
             "subject": "baby"
           }
         ],

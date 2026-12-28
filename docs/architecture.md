@@ -5,7 +5,7 @@ flowchart LR
   cam["Tapo / RTSP cameras"] --> go2rtc
   subgraph Docker Compose
     go2rtc["go2rtc<br/>one connection per camera"]
-    det["detector (Python)<br/>YOLOX on ONNX Runtime · zones · rules"]
+    det["detector (Python)<br/>D-FINE / YOLOX on ONNX Runtime · zones · rules"]
     pg[("PostgreSQL<br/>cameras · zones · events · outbox")]
     api["api (Fastify, TypeScript)<br/>auth · REST · notifier · live proxy"]
     web["web (Next.js)<br/>dashboard"]

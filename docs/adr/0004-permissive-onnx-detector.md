@@ -1,4 +1,4 @@
-# ADR 0004: YOLOX on ONNX Runtime as the default detector
+# ADR 0004: Apache-licensed ONNX detectors (D-FINE, YOLOX) as the default
 
 **Status:** accepted, Dec 2026. Supersedes the YOLO26n default from ADR 0001.
 
@@ -20,3 +20,8 @@ as YOLO26n (40.5 vs 40.9 mAP) but about 3.6 times slower on a 4-core CPU (60 vs 
 runner); YOLOX-tiny matches YOLO26n's speed at lower accuracy (32.8 mAP). Furniture for automatic zones is boxes
 instead of outlines. A likely next step is an exported D-FINE-N (Apache-2.0, 42.8 mAP reported, 4M parameters),
 which should be at least as accurate as YOLO26n at a similar size; not measured here yet.
+
+**Update, Dec 28, 2026.** D-FINE-N and -S were exported to ONNX on a GitHub runner and added. On the 19-clip eval
+with hand-drawn zones D-FINE-N caught 8 of 11 climbs (YOLO26n 8, YOLOX-tiny 7) at 30 ms per frame on x86 and 61 ms
+on ARM, so it became the default. Automatic zones keep YOLOX-tiny for furniture, because D-FINE found more false
+chairs and sofas there. Both choices rest on a small sample and should be rechecked on footage from real installs.

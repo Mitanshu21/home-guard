@@ -7,7 +7,8 @@ with no extra settings.
 
 | Component | Used for | Licence |
 |---|---|---|
-| [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) nano, tiny, s weights (ONNX, release 0.1.1rc0) | detecting pets and people, finding furniture | Apache-2.0 |
+| [D-FINE](https://github.com/Peterande/D-FINE) N and S COCO weights, exported to ONNX by `.github/workflows/export.yml` (models branch) | detecting pets and people (default: N) | Apache-2.0 |
+| [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) nano, tiny, s weights (ONNX, release 0.1.1rc0) | finding furniture for automatic zones (tiny), optional live detector | Apache-2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | running the models | MIT |
 | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) weights | face blur (off by default) | MIT |
 | OpenCV (`opencv-python-headless`) | image processing, face detector, video decoding | Apache-2.0 (bundles LGPL FFmpeg libraries) |

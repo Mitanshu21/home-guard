@@ -28,9 +28,9 @@ class OnnxDetector:
     """YOLOX on ONNX Runtime (Apache 2.0 weights, MIT runtime): the default, and the one to ship in a product."""
 
     def __init__(self, s: Settings):
-        from .onnx import Yolox
+        from .onnx import OnnxModel
 
-        self.model, self.s = Yolox(s), s
+        self.model, self.s = OnnxModel(s), s
         self.providers: list[str] = self.model.session.get_providers()
 
     def __call__(self, frame: np.ndarray) -> list[Detection]:

@@ -105,9 +105,9 @@ class OnnxBoxes:
     """Furniture boxes from the YOLOX ONNX model (Apache 2.0). Boxes, not outlines, so zones are rectangles."""
 
     def __init__(self, s: Settings):
-        from .onnx import Yolox
+        from .onnx import OnnxModel
 
-        self.model = Yolox(s)
+        self.model = OnnxModel(s)
 
     def __call__(self, frame: np.ndarray) -> list[Found]:
         return [

@@ -87,8 +87,16 @@ def _grid(h: int, w: int) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate(grids).astype(np.float32), np.concatenate(strides).astype(np.float32)
 
 
-class Yolox:
-    """A YOLOX ONNX model, shared by all camera workers behind a lock."""
+# COCO category ids of the 80 classes, for DETR exports that keep the original ids (1 to 90 with gaps).
+COCO_IDS = [i for i in range(1, 91) if i not in {12, 26, 29, 30, 45, 66, 68, 69, 71, 83}]
+
+
+class OnnxModel:
+    """A YOLOX or DETR-style (D-FINE, RT-DETR) ONNX model, shared by all camera workers behind a lock.
+
+    The format is read from the graph: DETR exports take the frame size as a second input and return
+    labels, boxes and scores; YOLOX returns raw grid predictions that are decoded and de-duplicated here.
+    """
 
     def __init__(self, s: Settings, model: str | None = None):
         import onnxruntime as ort
@@ -100,35 +108,59 @@ class Yolox:
             opts,
             providers=providers(s.device, ort.get_available_providers()),
         )
-        inp = self.session.get_inputs()[0]
-        self.input, (self.h, self.w) = inp.name, inp.shape[2:]
+        inputs = self.session.get_inputs()
+        self.input, (self.h, self.w) = inputs[0].name, inputs[0].shape[2:]
+        self.detr = len(inputs) == 2
         self.grid, self.stride = _grid(self.h, self.w)
         self._lock = threading.Lock()
         log.info("onnx model loaded", extra={"providers": self.session.get_providers(), "input": f"{self.w}x{self.h}"})
 
     def __call__(self, frame: np.ndarray, labels: set[str], conf: float, agnostic: bool) -> list[Object]:
         fh, fw = frame.shape[:2]
+        names, rects, scores = self._detr(frame) if self.detr else self._yolox(frame)
+        keep = [i for i, (n, sc) in enumerate(zip(names, scores, strict=True)) if sc >= conf and n in labels]
+        if not keep:
+            return []
+        names, rects, scores = [names[i] for i in keep], [rects[i] for i in keep], [scores[i] for i in keep]
+        if agnostic:  # one box per animal even when the model calls it both dog and cat
+            order = cv2.dnn.NMSBoxes(rects, scores, conf, 0.45)
+        else:
+            order = cv2.dnn.NMSBoxesBatched(rects, scores, [COCO.index(n) for n in names], conf, 0.45)
+        found = []
+        for i in np.array(order).flatten():
+            x, y, w, h = rects[i]
+            box = (max(x / fw, 0.0), max(y / fh, 0.0), min((x + w) / fw, 1.0), min((y + h) / fh, 1.0))
+            found.append((names[i], box, scores[i]))
+        return found
+
+    def _run(self, feeds: dict) -> list:
+        with self._lock:
+            return self.session.run(None, feeds)
+
+    def _yolox(self, frame: np.ndarray) -> tuple[list[str], list[list[float]], list[float]]:
+        """Letterbox to the input size (pad 114, BGR, 0-255), decode the grid, best class per anchor."""
+        fh, fw = frame.shape[:2]
         r = min(self.h / fh, self.w / fw)
         nh, nw = int(fh * r), int(fw * r)
         img = np.full((self.h, self.w, 3), 114, np.uint8)
         img[:nh, :nw] = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_LINEAR)
-        blob = np.ascontiguousarray(img.transpose(2, 0, 1)[None], dtype=np.float32)
-        with self._lock:
-            out = self.session.run(None, {self.input: blob})[0][0]
+        out = self._run({self.input: np.ascontiguousarray(img.transpose(2, 0, 1)[None], dtype=np.float32)})[0][0]
         xy = (out[:, :2] + self.grid) * self.stride / r
         wh = np.exp(out[:, 2:4]) * self.stride / r
         scores = out[:, 4:5] * out[:, 5:]
         cls = scores.argmax(1)
         best = scores[np.arange(len(cls)), cls]
-        keep = (best >= conf) & np.isin(cls, [COCO.index(n) for n in labels])
-        if not keep.any():
-            return []
-        xy, wh, cls, best = xy[keep], wh[keep], cls[keep], best[keep]
-        rects = np.concatenate((xy - wh / 2, wh), 1).tolist()
-        nms = cv2.dnn.NMSBoxes if agnostic else lambda b, s, t, n: cv2.dnn.NMSBoxesBatched(b, s, cls.tolist(), t, n)
-        found = []
-        for i in np.array(nms(rects, best.tolist(), conf, 0.45)).flatten():
-            x, y, w, h = rects[i]
-            box = (max(x / fw, 0.0), max(y / fh, 0.0), min((x + w) / fw, 1.0), min((y + h) / fh, 1.0))
-            found.append((COCO[cls[i]], box, float(best[i])))
-        return found
+        top = best >= 0.05  # skip the thousands of empty anchors before building Python lists
+        rects = np.concatenate((xy - wh / 2, wh), 1)[top]
+        return [COCO[c] for c in cls[top]], rects.tolist(), best[top].tolist()
+
+    def _detr(self, frame: np.ndarray) -> tuple[list[str], list[list[float]], list[float]]:
+        """Stretch to the input size (RGB, 0-1), as these models are trained; boxes come back in frame pixels."""
+        fh, fw = frame.shape[:2]
+        img = cv2.cvtColor(cv2.resize(frame, (self.w, self.h), interpolation=cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB)
+        blob = np.ascontiguousarray(img.transpose(2, 0, 1)[None], dtype=np.float32) / 255
+        size = np.array([[fw, fh]], np.int64)
+        labels, boxes, scores = (a[0] for a in self._run({self.input: blob, "orig_target_sizes": size}))
+        names = [COCO[COCO_IDS.index(int(c))] if int(c) in COCO_IDS else "" for c in labels]
+        rects = [[x1, y1, x2 - x1, y2 - y1] for x1, y1, x2, y2 in boxes.tolist()]
+        return names, rects, scores.tolist()

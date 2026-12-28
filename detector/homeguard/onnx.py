@@ -18,10 +18,15 @@ from .settings import Settings
 log = logging.getLogger(__name__)
 
 _RELEASE = "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0"
-MODELS = {  # name: (url, sha256). COCO mAP 50:95 from the YOLOX README: nano 25.8, tiny 32.8, s 40.5
+MODELS = {  # name: (url, sha256). YOLOX COCO mAP 50:95 from its README: nano 25.8, tiny 32.8, s 40.5
     "yolox-nano": (f"{_RELEASE}/yolox_nano.onnx", "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"),
     "yolox-tiny": (f"{_RELEASE}/yolox_tiny.onnx", "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"),
     "yolox-s": (f"{_RELEASE}/yolox_s.onnx", "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"),
+    "yunet": (  # OpenCV Zoo face detector (MIT), for blurring faces
+        "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
+        "face_detection_yunet_2023mar.onnx",
+        "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    ),
 }
 # The 80 COCO classes in model output order.
 # fmt: off

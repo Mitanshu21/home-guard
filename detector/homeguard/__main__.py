@@ -13,11 +13,14 @@ def replay(s: Settings, video: str, zones_file: str, out: str | None, fps: float
     """Run the real pipeline on a recorded clip without a database: print events, optionally save the overlay."""
     from .detection import DETECTORS
     from .pipeline import Pipeline
+    from .privacy import FaceBlur
 
     zones = media.zones_from_json(json.loads(Path(zones_file).read_text()))
     pipe = Pipeline(zones, DETECTORS[s.detector](s), s.grace_s)
+    blur = FaceBlur(s) if s.blur_faces else None
     views, count = [], 0
     for t, frame in camera.frames(video, fps, live=False):
+        frame = blur(frame) if blur else frame
         step = pipe.step(t, frame)
         views.append(step.view)
         for e in step.events:

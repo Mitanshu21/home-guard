@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     device: str | None = None  # cpu, cuda, tensorrt, openvino, coreml or mps; None picks the fastest installed
     confidence: float = 0.35
     baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby
+    blur_faces: bool = False  # pixelate faces in everything stored, shown or sent to a confirm model
     confirm_provider: Literal["none", "claude", "ollama"] = "none"
     confirm_model: str = ""
     ollama_url: str = "http://localhost:11434"

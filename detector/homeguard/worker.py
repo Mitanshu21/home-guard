@@ -40,6 +40,7 @@ class CameraWorker(threading.Thread):
     confirm: Confirmer
     pool: Executor
     scanner: Callable[[np.ndarray], list[dict]] | None = None
+    blur: Callable[[np.ndarray], np.ndarray] | None = None  # face blur, applied before anything else sees the frame
     stop: threading.Event = field(default_factory=threading.Event)
     last_frame: float = field(default_factory=time.time)  # start "fresh" so a slow first connect isn't stale
 
@@ -62,6 +63,8 @@ class CameraWorker(threading.Thread):
         log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
         for t, frame in camera.frames(self.source(), self.cam.fps, live=True, stop=self.stop):
             self.last_frame = time.time()
+            if self.blur:
+                frame = self.blur(frame)
             FRAMES.labels(self.cam.name).inc()
             LAST_FRAME.labels(self.cam.name).set(self.last_frame)
             if scan_due:  # once per start: the new zones restart this worker through the config revision

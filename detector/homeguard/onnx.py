@@ -18,10 +18,15 @@ from .settings import Settings
 log = logging.getLogger(__name__)
 
 _RELEASE = "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0"
+# D-FINE (Apache 2.0) exported by .github/workflows/export.yml to this repo's models branch, pinned by commit.
+_EXPORTS = "https://raw.githubusercontent.com/Mitanshu21/home-guard/276ba4bfb47afb8c64eb9a8aacd5b27ecab22310"
 MODELS = {  # name: (url, sha256). YOLOX COCO mAP 50:95 from its README: nano 25.8, tiny 32.8, s 40.5
     "yolox-nano": (f"{_RELEASE}/yolox_nano.onnx", "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"),
     "yolox-tiny": (f"{_RELEASE}/yolox_tiny.onnx", "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"),
     "yolox-s": (f"{_RELEASE}/yolox_s.onnx", "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"),
+    # D-FINE COCO AP from its README: n 42.8, s 48.5
+    "dfine-n": (f"{_EXPORTS}/dfine-n.onnx", "cdb53e030b64980076de64e708295b9000c198b8bbc8603fb0c4c5018000739d"),
+    "dfine-s": (f"{_EXPORTS}/dfine-s.onnx", "efade42f6c00b9bfe498bce4c130ecd12ac852707ac71d3d15360d592d45dcdc"),
     "yunet": (  # OpenCV Zoo face detector (MIT), for blurring faces
         "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
         "face_detection_yunet_2023mar.onnx",
@@ -85,10 +90,6 @@ def _grid(h: int, w: int) -> tuple[np.ndarray, np.ndarray]:
         grids.append(np.stack((xs, ys), -1).reshape(-1, 2))
         strides.append(np.full((grids[-1].shape[0], 1), stride))
     return np.concatenate(grids).astype(np.float32), np.concatenate(strides).astype(np.float32)
-
-
-# COCO category ids of the 80 classes, for DETR exports that keep the original ids (1 to 90 with gaps).
-COCO_IDS = [i for i in range(1, 91) if i not in {12, 26, 29, 30, 45, 66, 68, 69, 71, 83}]
 
 
 class OnnxModel:
@@ -161,6 +162,6 @@ class OnnxModel:
         blob = np.ascontiguousarray(img.transpose(2, 0, 1)[None], dtype=np.float32) / 255
         size = np.array([[fw, fh]], np.int64)
         labels, boxes, scores = (a[0] for a in self._run({self.input: blob, "orig_target_sizes": size}))
-        names = [COCO[COCO_IDS.index(int(c))] if int(c) in COCO_IDS else "" for c in labels]
+        names = [COCO[int(c)] if 0 <= int(c) < len(COCO) else "" for c in labels]  # contiguous 0-79, as exported
         rects = [[x1, y1, x2 - x1, y2 - y1] for x1, y1, x2, y2 in boxes.tolist()]
         return names, rects, scores.tolist()

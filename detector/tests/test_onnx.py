@@ -30,9 +30,10 @@ def test_weights_are_verified_before_use(tmp_path, monkeypatch):
     assert onnx.weights("own.onnx", tmp_path) == Path("own.onnx")
 
 
-def test_yolox_finds_the_dog_on_the_demo_table():
+@pytest.mark.parametrize("model", ["yolox-nano", "dfine-n"])  # one grid-decoded model, one DETR-style
+def test_onnx_models_find_the_dog_on_the_demo_table(model):
     frame = next(f for t, f in camera.frames(str(DEMO), 5, live=False) if t >= 3.0)
-    found = OnnxDetector(Settings(onnx_model="yolox-nano"))(frame)
+    found = OnnxDetector(Settings(onnx_model=model))(frame)
     assert [d.subject for d in found] == ["pet"]
     x1, y1, x2, y2 = found[0].box
     assert 0.55 < (x1 + x2) / 2 < 0.95 and y2 < 0.6  # standing on the table, top right of the room

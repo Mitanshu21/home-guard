@@ -5,7 +5,7 @@
   "auto_zones": true,
   "detectors": {
     "onnx:dfine-n": {
-      "ms_per_frame": 78.4,
+      "ms_per_frame": 63.0,
       "footage_min": 4.8,
       "false_alarms": 16,
       "false_alarms_per_hour": 201.4,

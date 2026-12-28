@@ -2,8 +2,8 @@
 
 | Detector | Alert | Precision | Recall | ms/frame (CPU) |
 |---|---|---|---|---|
-| onnx:dfine-n | chewing | 0% (0/8) | n/a (0) | 78.4 |
-| onnx:dfine-n | climbing | 36% (4/11) | 55% (6/11) | 78.4 |
-| onnx:dfine-n | danger zone | 50% (1/2) | 50% (1/2) | 78.4 |
+| onnx:dfine-n | chewing | 0% (0/8) | n/a (0) | 63.0 |
+| onnx:dfine-n | climbing | 36% (4/11) | 55% (6/11) | 63.0 |
+| onnx:dfine-n | danger zone | 50% (1/2) | 50% (1/2) | 63.0 |
 
 onnx:dfine-n: 16 false alarms in 4.8 minutes of footage (201.4 per hour; too little footage for a stable rate).

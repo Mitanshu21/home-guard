@@ -1,7 +1,13 @@
 # Third-party components and licences
 
-What a default build ships, so a company can check it against its licence policy. "Default" is `docker compose up`
-with no extra settings.
+home-guard itself is AGPL-3.0, with a commercial licence for closed products ([README](README.md#licence)). This page
+lists what a default build ships, so a company can check it against its licence policy. "Default" is
+`docker compose up` with no extra settings.
+
+**Compatibility with AGPL-3.0.** Every component below is under a licence that can be combined with AGPL-3.0:
+MIT, BSD, ISC, Apache-2.0, MPL-2.0 (`certifi`), LGPL-3.0 (`psycopg`, `sharp`'s libvips), the PostgreSQL licence,
+Unlicense, BlueOak-1.0.0, PSF and CC-BY-4.0 data (`caniuse-lite`). Checked on Dec 28, 2026 with `license-checker`
+over the API's and dashboard's production npm packages and `pip-licenses` over the detector's default install.
 
 ## Default build
 
@@ -22,9 +28,14 @@ with no extra settings.
 | Caddy 2 | reverse proxy, local HTTPS | Apache-2.0 |
 | PostgreSQL 16 | storage | PostgreSQL licence |
 
-No AGPL or GPL code is linked into home-guard. Two things to note for a closed product: the Debian FFmpeg binary is
-GPL (swap it for an LGPL build with OpenH264 or a hardware encoder if you redistribute the image), and the stock
-`psycopg` is LGPL-3.0 (used unmodified as a library).
+No third-party AGPL or GPL code is linked into home-guard. For a closed product under the commercial licence, three
+things still apply, because the commercial licence covers home-guard's own code only:
+- **FFmpeg:** the Debian binary in the detector image is GPL. It runs as a separate program, so it doesn't affect
+  home-guard's licence, but whoever redistributes the image must offer its source, or swap it for an LGPL build with
+  OpenH264 or a hardware encoder.
+- **psycopg** (LGPL-3.0) is used unmodified as a library; keep it replaceable and ship its licence.
+- **Model weights** (D-FINE, YOLOX) are Apache-2.0: keep their notices. They were trained on COCO, whose annotations
+  are CC-BY-4.0 and whose images come from Flickr under their own licences, as with nearly every public detector.
 
 ## Opt-in extras
 
@@ -32,9 +43,19 @@ Installed only when named in `DETECTOR_EXTRAS` or `pip install ".[…]"`.
 
 | Extra | Component | Licence |
 |---|---|---|
-| `yolo` | Ultralytics YOLO26 and YOLO26-seg | **AGPL-3.0**; a closed product needs an Ultralytics Enterprise licence |
+| `yolo` | Ultralytics YOLO26 and YOLO26-seg | **AGPL-3.0**: fine for the AGPL build, but home-guard's commercial licence does not cover it, so a closed product needs an Ultralytics Enterprise licence or must leave this extra out |
 | `rfdetr` | RF-DETR Nano to Large, RF-DETR Seg | Apache-2.0 (weights downloaded from Roboflow) |
 | `autozones` | Grounding DINO tiny through Hugging Face transformers, PyTorch | Apache-2.0, BSD-3-Clause |
 | `claude` | Anthropic Python SDK; frames go to Anthropic's API | MIT; a paid API under Anthropic's terms |
+
+## Media in this repository
+
+| Files | Source | Licence |
+|---|---|---|
+| `docs/demo/pexels-cat-chair.gif`, `docs/demo/pexels-child-stairs.gif` | annotated from Pexels videos [6853903](https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/) and [4555394](https://www.pexels.com/video/a-kid-running-upstairs-4555394/) | [Pexels licence](https://www.pexels.com/license/), not AGPL |
+| `docs/demo/detection-demo.gif`, `samples/demo-room.mp4` | drawn room with darknet's `data/dog.jpg` | dog photo public domain (darknet); the rest home-guard's |
+| `docs/demo/*.png` | screenshots of home-guard | home-guard's |
+
+The eval clips are downloaded at test time and never committed.
 
 This list was written by hand from each project's licence file on Dec 28, 2026. It is not a generated SBOM.

@@ -2,6 +2,7 @@
 name = "homeguard-detector"
 version = "0.3.0"
 description = "Multi-camera pet and baby safety detector for home-guard"
+license = "AGPL-3.0-only"
 requires-python = ">=3.11"
 dependencies = [
   "onnxruntime>=1.20",
@@ -25,7 +26,7 @@ dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-requests"]
 homeguard-detector = "homeguard.__main__:main"
 
 [build-system]
-requires = ["setuptools>=70"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

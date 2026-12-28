@@ -6,7 +6,7 @@ Built for teams that make cameras, NVRs or monitoring services and want this as 
 
 | | |
 |---|---|
-| **Licence of the default build** | Models and runtime are Apache-2.0 / MIT (YOLOX or D-FINE on ONNX Runtime). No AGPL code; every component is listed in [THIRD_PARTY.md](THIRD_PARTY.md) |
+| **Licence** | home-guard is AGPL-3.0, with a [commercial licence](#licence) for closed products. The models and runtime it ships are Apache-2.0 / MIT (D-FINE or YOLOX on ONNX Runtime); no third-party AGPL code in the default build. Every component: [THIRD_PARTY.md](THIRD_PARTY.md) |
 | **Runs on** | x86-64 and ARM64, natively or in the Docker image (both tested in CI). ONNX Runtime also picks up TensorRT, CUDA, OpenVINO or Core ML when installed (not tested here) |
 | **Speed** | 4 to 30 ms per frame on a 4-core x86 server CPU, 13 to 61 ms on a 4-core ARM one; 3 to 48 cameras at 5 fps per detector process. [Details](#speed) |
 | **Accuracy** | On 19 labelled stock clips with hand-drawn zones: climbing alerts 78% precision, 73% recall (11 events); danger zones 1 of 2 caught; chewing not yet usable (every chewing alert was false). Small sample, film-style footage: [Accuracy test](#accuracy-test) |
@@ -310,3 +310,14 @@ docs/       architecture, ADRs, event schema, OpenAPI, threat model, demo media
 eval/       labelled clip list, download and GIF scripts
 samples/    synthetic demo clip
 ```
+
+## Licence
+
+home-guard is free software under the [GNU Affero General Public License v3.0 only](LICENSE) (AGPL-3.0). You can use, change and redistribute it, including in a product, as long as you publish your changes and the source of anything you build on it under the same licence. That includes software people only use over a network, which is why the dashboard links to its source.
+
+**Commercial licence.** To ship home-guard inside a closed product or service (camera firmware, an NVR, a cloud monitoring service) without the AGPL's source obligations, you can buy a commercial licence from the author. Contact the author through the [GitHub profile](https://github.com/Mitanshu21).
+
+The commercial licence covers home-guard's own code only. Third-party components keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md); all of the default build's are permissive or LGPL, with two exceptions noted there (Debian's FFmpeg binary and the opt-in Ultralytics extra).
+
+**Contributing.** So that the commercial licence stays possible, contributions are accepted only from people who agree that the author may also license them commercially. Say so in your pull request.
+

@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import useSWR from "swr";
 import { api, fetcher } from "@/lib/api";
 
+// AGPL-3.0 section 13: people using the dashboard over a network get a link to its source. Point a modified build at yours.
+const SOURCE_URL = process.env.NEXT_PUBLIC_SOURCE_URL ?? "https://github.com/Mitanshu21/home-guard";
+
 const NAV = [
   { href: "/", label: "Overview" },
   { href: "/events", label: "Events" },
@@ -47,6 +50,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button type="button" onClick={logout} className="mt-2 hover:text-white">
             Sign out
           </button>
+          <a href={SOURCE_URL} className="mt-3 block hover:text-white">
+            Source code (AGPL-3.0)
+          </a>
         </div>
       </aside>
       <main className="mx-auto w-full max-w-7xl p-5 md:p-8">{children}</main>

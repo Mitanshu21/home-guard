@@ -2,7 +2,7 @@ import cookie from "@fastify/cookie";
 import proxy from "@fastify/http-proxy";
 import rateLimit from "@fastify/rate-limit";
 import serveStatic from "@fastify/static";
-import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyBaseLogger, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { ZodError, z } from "zod";
 import { Auth } from "./auth.js";
 import type { Config } from "./config.js";
@@ -15,6 +15,13 @@ import channelRoutes from "./routes/channels.js";
 import eventRoutes from "./routes/events.js";
 import keyRoutes from "./routes/keys.js";
 import { SecretBox } from "./secrets.js";
+
+/** Refuse websocket upgrades from other sites (cross-site websocket hijacking); requests without an Origin are not browsers. */
+async function sameOriginWebsocket(req: FastifyRequest, reply: FastifyReply) {
+  const origin = req.headers.origin;
+  if (req.headers.upgrade?.toLowerCase() !== "websocket" || !origin) return;
+  if (URL.parse(origin)?.host !== req.headers.host) return reply.code(403).send({ error: "cross-origin websocket refused" });
+}
 
 export interface Deps {
   sql: Sql;
@@ -66,7 +73,17 @@ export async function buildApp(sql: Sql, config: Config, logger: boolean | objec
   // Snapshots, clips and live previews written by the detector. Behind the session guard like all of /api.
   await app.register(serveStatic, { root: config.MEDIA_DIR, prefix: "/api/media/", decorateReply: false, cacheControl: false });
   // Live view: go2rtc's player and its MSE websocket, proxied so the browser needs no direct access to go2rtc.
-  if (config.GO2RTC_URL) await app.register(proxy, { upstream: config.GO2RTC_URL, prefix: "/api/live", websocket: true });
+  // go2rtc only accepts websockets whose Origin is its own address, so the API checks the browser's Origin against
+  // this site and then talks to go2rtc as itself.
+  if (config.GO2RTC_URL) {
+    app.addHook("onRequest", sameOriginWebsocket);
+    await app.register(proxy, {
+      upstream: config.GO2RTC_URL,
+      prefix: "/api/live",
+      websocket: true,
+      wsClientOptions: { origin: config.GO2RTC_URL },
+    });
+  }
 
   for (const routes of [authRoutes, keyRoutes, cameraRoutes, eventRoutes, channelRoutes, pushRoutes]) await app.register(routes, deps);
   return app;

@@ -31,6 +31,7 @@ class OnnxDetector:
         from .onnx import Yolox
 
         self.model, self.s = Yolox(s), s
+        self.providers: list[str] = self.model.session.get_providers()
 
     def __call__(self, frame: np.ndarray) -> list[Detection]:
         out = list[Detection]()
@@ -91,6 +92,13 @@ class RfdetrDetector:
             if subject := to_subject(self.names.get(int(cls), ""), box, self.s.baby_max_height):
                 out.append(Detection(subject, box, conf))
         return out
+
+
+def configure(spec: str, base: Settings) -> Settings:
+    """Settings for a spec like onnx:yolox-tiny, yolo:yolo26s.pt or rfdetr:small (the part after : is optional)."""
+    name, _, variant = spec.partition(":")
+    field = {"onnx": "onnx_model", "yolo": "model", "rfdetr": "rfdetr_size"}[name]
+    return base.model_copy(update={"detector": name, **({field: variant} if variant else {})})
 
 
 DETECTORS: dict[str, Callable[[Settings], Detector]] = {

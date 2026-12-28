@@ -18,7 +18,7 @@ import numpy as np
 
 from . import camera, media
 from .autozones import Scanner
-from .detection import DETECTORS, Detector
+from .detection import DETECTORS, Detector, configure
 from .pipeline import Pipeline
 from .rules import Detection
 from .settings import Settings
@@ -98,10 +98,8 @@ def run(
     report: dict[str, Any] = {"clips": len(clips), "missing": missing, "fps": fps, "auto_zones": auto_zones}
     report["detectors"] = {}
     for spec in specs:
-        name, _, variant = spec.partition(":")
-        field = {"onnx": "onnx_model", "yolo": "model", "rfdetr": "rfdetr_size"}[name]
-        s = base.model_copy(update={"detector": name, **({field: variant} if variant else {})})
-        detector = Timed(DETECTORS[name](s))
+        s = configure(spec, base)
+        detector = Timed(DETECTORS[s.detector](s))
         scan = Scanner(s) if auto_zones else None
         found: dict[str, list[dict]] = {}
         totals: dict[str, dict[str, int]] = defaultdict(lambda: {"alerts": 0, "correct": 0, "truth": 0, "caught": 0})

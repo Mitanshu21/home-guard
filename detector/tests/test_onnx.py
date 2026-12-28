@@ -36,3 +36,12 @@ def test_yolox_finds_the_dog_on_the_demo_table():
     assert [d.subject for d in found] == ["pet"]
     x1, y1, x2, y2 = found[0].box
     assert 0.55 < (x1 + x2) / 2 < 0.95 and y2 < 0.6  # standing on the table, top right of the room
+
+
+def test_bench_reports_latency_and_cameras_per_process():
+    from homeguard import bench
+
+    r = bench.run(str(DEMO), ["onnx:yolox-nano"], Settings(), frames=5, size=(320, 180), fps=5)
+    d = r["detectors"]["onnx:yolox-nano"]
+    assert d["providers"] == ["CPUExecutionProvider"] and 0 < d["ms_p50"] <= d["ms_p95"]
+    assert d["cameras"] == int(1000 / d["ms_p95"] // 5) and "| onnx:yolox-nano |" in bench.markdown(r)

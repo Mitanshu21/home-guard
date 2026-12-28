@@ -60,6 +60,13 @@ def main() -> None:
     e.add_argument("--json", help="also write the full report, with every alert, here")
     e.add_argument("--md", help="also write the summary table here")
     e.add_argument("--auto-zones", action="store_true", help="find zones automatically, not the drawn ones")
+    b = sub.add_parser("bench", help="detector latency and cameras per process on this machine")
+    b.add_argument("--video", default=str(Path(__file__).parents[2] / "samples" / "demo-room.mp4"))
+    b.add_argument("--detectors", default="onnx:yolox-nano,onnx:yolox-tiny,onnx:yolox-s")
+    b.add_argument("--frames", type=int, default=200)
+    b.add_argument("--size", default="640x360", help="frame size, like a camera's sub-stream")
+    b.add_argument("--fps", type=float, default=5, help="analysed frames per second per camera")
+    b.add_argument("--json", help="also write the full report here")
     args = p.parse_args()
     s = Settings()
     setup_logging(s.log_level)
@@ -77,6 +84,16 @@ def main() -> None:
         if args.md:
             Path(args.md).write_text(markdown(report) + "\n")
         print(markdown(report))
+        sys.exit(0)
+    if args.command == "bench":
+        from . import bench
+
+        logging.getLogger().setLevel(logging.WARNING)
+        w, h = (int(v) for v in args.size.split("x"))
+        result = bench.run(args.video, args.detectors.split(","), s, args.frames, (w, h), args.fps)
+        if args.json:
+            Path(args.json).write_text(json.dumps(result, indent=2))
+        print(bench.markdown(result))
         sys.exit(0)
     from .service import serve
 

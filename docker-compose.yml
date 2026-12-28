@@ -40,11 +40,13 @@ services:
     restart: unless-stopped
 
   detector:
-    build: { context: detector }
+    build: { context: detector, args: { EXTRAS: "${DETECTOR_EXTRAS:-claude}" } }
     environment:
       DATABASE_URL: *db-url
       SECRETS_KEY: *secrets-key
       DETECTOR_GO2RTC_RTSP: rtsp://go2rtc:8554
+      DETECTOR_DETECTOR: ${DETECTOR_DETECTOR:-onnx}
+      DETECTOR_ONNX_MODEL: ${DETECTOR_ONNX_MODEL:-yolox-s}
       DETECTOR_DEVICE: ${DETECTOR_DEVICE:-cpu}
       DETECTOR_CONFIRM_PROVIDER: ${DETECTOR_CONFIRM_PROVIDER:-none}
       DETECTOR_CONFIRM_MODEL: ${DETECTOR_CONFIRM_MODEL:-}

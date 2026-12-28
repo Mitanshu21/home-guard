@@ -98,8 +98,9 @@ def run(
     report: dict[str, Any] = {"clips": len(clips), "missing": missing, "fps": fps, "auto_zones": auto_zones}
     report["detectors"] = {}
     for spec in specs:
-        name, _, size = spec.partition(":")
-        s = base.model_copy(update={"detector": name, **({"rfdetr_size": size} if size else {})})
+        name, _, variant = spec.partition(":")
+        field = {"onnx": "onnx_model", "yolo": "model", "rfdetr": "rfdetr_size"}[name]
+        s = base.model_copy(update={"detector": name, **({field: variant} if variant else {})})
         detector = Timed(DETECTORS[name](s))
         scan = Scanner(s) if auto_zones else None
         found: dict[str, list[dict]] = {}

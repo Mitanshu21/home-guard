@@ -1,0 +1,129 @@
+"""Permissively licensed detection with ONNX Runtime: YOLOX (Apache 2.0) weights, no PyTorch or Ultralytics.
+
+ONNX Runtime (MIT) runs the same file on x86 and ARM CPUs and, where the matching build is installed, on CUDA,
+TensorRT, OpenVINO or Core ML. Weights are downloaded once, checked against a SHA-256 and cached.
+"""
+
+import hashlib
+import logging
+import threading
+import urllib.request
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .settings import Settings
+
+log = logging.getLogger(__name__)
+
+_RELEASE = "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0"
+MODELS = {  # name: (url, sha256). COCO mAP 50:95 from the YOLOX README: nano 25.8, tiny 32.8, s 40.5
+    "yolox-nano": (f"{_RELEASE}/yolox_nano.onnx", "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"),
+    "yolox-tiny": (f"{_RELEASE}/yolox_tiny.onnx", "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"),
+    "yolox-s": (f"{_RELEASE}/yolox_s.onnx", "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"),
+}
+# The 80 COCO classes in model output order.
+# fmt: off
+COCO = (
+    "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light",
+    "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow",
+    "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis",
+    "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard", "surfboard",
+    "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich",
+    "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch", "potted plant", "bed",
+    "dining table", "toilet", "tv", "laptop", "mouse", "remote", "keyboard", "cell phone", "microwave", "oven",
+    "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors", "teddy bear", "hair drier",
+    "toothbrush",
+)
+# fmt: on
+PROVIDERS = {  # DETECTOR_DEVICE -> ONNX Runtime execution provider
+    "tensorrt": "TensorrtExecutionProvider",
+    "cuda": "CUDAExecutionProvider",
+    "openvino": "OpenVINOExecutionProvider",
+    "coreml": "CoreMLExecutionProvider",
+    "mps": "CoreMLExecutionProvider",
+    "cpu": "CPUExecutionProvider",
+}
+Object = tuple[str, tuple[float, float, float, float], float]  # label, normalised xyxy box, score
+
+
+def weights(name: str, cache: Path) -> Path:
+    """A local .onnx path as is, or a registered model name downloaded into the cache and verified."""
+    if name not in MODELS:
+        return Path(name)
+    url, sha = MODELS[name]
+    path = cache / f"{name}.onnx"
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+        cache.mkdir(parents=True, exist_ok=True)
+        log.info("downloading model", extra={"model": name, "url": url})
+        tmp = path.with_suffix(".part")
+        urllib.request.urlretrieve(url, tmp)  # noqa: S310 - fixed https URL from MODELS
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != sha:
+            tmp.unlink()
+            raise RuntimeError(f"{name}: downloaded file does not match its SHA-256")
+        tmp.replace(path)
+    return path
+
+
+def providers(device: str | None, available: list[str]) -> list[str]:
+    """The requested provider with CPU as fallback, or with no device the fastest one installed."""
+    if device:
+        return list(dict.fromkeys([PROVIDERS[device], "CPUExecutionProvider"]))
+    return [p for p in dict.fromkeys(PROVIDERS.values()) if p in available] or ["CPUExecutionProvider"]
+
+
+def _grid(h: int, w: int) -> tuple[np.ndarray, np.ndarray]:
+    grids, strides = [], []
+    for stride in (8, 16, 32):
+        ys, xs = np.mgrid[: h // stride, : w // stride]
+        grids.append(np.stack((xs, ys), -1).reshape(-1, 2))
+        strides.append(np.full((grids[-1].shape[0], 1), stride))
+    return np.concatenate(grids).astype(np.float32), np.concatenate(strides).astype(np.float32)
+
+
+class Yolox:
+    """A YOLOX ONNX model, shared by all camera workers behind a lock."""
+
+    def __init__(self, s: Settings, model: str | None = None):
+        import onnxruntime as ort
+
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = s.threads
+        self.session = ort.InferenceSession(
+            str(weights(model or s.onnx_model, s.models_dir)),
+            opts,
+            providers=providers(s.device, ort.get_available_providers()),
+        )
+        inp = self.session.get_inputs()[0]
+        self.input, (self.h, self.w) = inp.name, inp.shape[2:]
+        self.grid, self.stride = _grid(self.h, self.w)
+        self._lock = threading.Lock()
+        log.info("onnx model loaded", extra={"providers": self.session.get_providers(), "input": f"{self.w}x{self.h}"})
+
+    def __call__(self, frame: np.ndarray, labels: set[str], conf: float, agnostic: bool) -> list[Object]:
+        fh, fw = frame.shape[:2]
+        r = min(self.h / fh, self.w / fw)
+        nh, nw = int(fh * r), int(fw * r)
+        img = np.full((self.h, self.w, 3), 114, np.uint8)
+        img[:nh, :nw] = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        blob = np.ascontiguousarray(img.transpose(2, 0, 1)[None], dtype=np.float32)
+        with self._lock:
+            out = self.session.run(None, {self.input: blob})[0][0]
+        xy = (out[:, :2] + self.grid) * self.stride / r
+        wh = np.exp(out[:, 2:4]) * self.stride / r
+        scores = out[:, 4:5] * out[:, 5:]
+        cls = scores.argmax(1)
+        best = scores[np.arange(len(cls)), cls]
+        keep = (best >= conf) & np.isin(cls, [COCO.index(n) for n in labels])
+        if not keep.any():
+            return []
+        xy, wh, cls, best = xy[keep], wh[keep], cls[keep], best[keep]
+        rects = np.concatenate((xy - wh / 2, wh), 1).tolist()
+        nms = cv2.dnn.NMSBoxes if agnostic else lambda b, s, t, n: cv2.dnn.NMSBoxesBatched(b, s, cls.tolist(), t, n)
+        found = []
+        for i in np.array(nms(rects, best.tolist(), conf, 0.45)).flatten():
+            x, y, w, h = rects[i]
+            box = (max(x / fw, 0.0), max(y / fh, 0.0), min((x + w) / fw, 1.0), min((y + h) / fh, 1.0))
+            found.append((COCO[cls[i]], box, float(best[i])))
+        return found

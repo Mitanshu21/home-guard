@@ -24,8 +24,24 @@ class Detector(Protocol):
     def __call__(self, frame: np.ndarray) -> list[Detection]: ...
 
 
+class OnnxDetector:
+    """YOLOX on ONNX Runtime (Apache 2.0 weights, MIT runtime): the default, and the one to ship in a product."""
+
+    def __init__(self, s: Settings):
+        from .onnx import Yolox
+
+        self.model, self.s = Yolox(s), s
+
+    def __call__(self, frame: np.ndarray) -> list[Detection]:
+        out = list[Detection]()
+        for label, box, conf in self.model(frame, PETS | {"person"}, self.s.confidence, agnostic=True):
+            if subject := to_subject(label, box, self.s.baby_max_height):
+                out.append(Detection(subject, box, conf))
+        return out
+
+
 class YoloDetector:
-    """Ultralytics YOLO, shared by all camera workers behind a lock."""
+    """Ultralytics YOLO (AGPL-3.0: a closed product needs an Ultralytics licence), shared behind a lock."""
 
     def __init__(self, s: Settings):
         from ultralytics import YOLO
@@ -77,4 +93,8 @@ class RfdetrDetector:
         return out
 
 
-DETECTORS: dict[str, Callable[[Settings], Detector]] = {"yolo": YoloDetector, "rfdetr": RfdetrDetector}
+DETECTORS: dict[str, Callable[[Settings], Detector]] = {
+    "onnx": OnnxDetector,
+    "yolo": YoloDetector,
+    "rfdetr": RfdetrDetector,
+}

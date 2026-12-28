@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision && pip install -e ".[dev,claude]"
+      - run: pip install -e ".[dev,claude]"  # no PyTorch: the default detector is ONNX Runtime
       - run: ruff check . && ruff format --check .
       - run: mypy homeguard
       - run: pytest -q

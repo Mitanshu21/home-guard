@@ -1,10 +1,10 @@
 [project]
 name = "homeguard-detector"
-version = "0.2.0"
+version = "0.3.0"
 description = "Multi-camera pet and baby safety detector for home-guard"
 requires-python = ">=3.11"
 dependencies = [
-  "ultralytics>=8.4",
+  "onnxruntime>=1.20",
   "opencv-python-headless>=4.10",
   "numpy>=1.26",
   "psycopg[binary]>=3.2",
@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 claude = ["anthropic>=1.0"]
+yolo = ["ultralytics>=8.4"]  # AGPL-3.0
 rfdetr = ["rfdetr>=1.14"]
 autozones = ["transformers>=4.51"]
 dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-requests"]

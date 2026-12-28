@@ -101,6 +101,21 @@ def box_polygon(x1: float, y1: float, x2: float, y2: float) -> list[Point]:
     return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
+class OnnxBoxes:
+    """Furniture boxes from the YOLOX ONNX model (Apache 2.0). Boxes, not outlines, so zones are rectangles."""
+
+    def __init__(self, s: Settings):
+        from .onnx import Yolox
+
+        self.model = Yolox(s)
+
+    def __call__(self, frame: np.ndarray) -> list[Found]:
+        return [
+            Found(label, box_polygon(*box), conf)
+            for label, box, conf in self.model(frame, set(CHEW | CLIMB), 0.3, False)
+        ]
+
+
 class YoloSegmenter:
     """Ultralytics YOLO segmentation (AGPL-3.0). A larger model than the live one is fine: it runs once a day."""
 
@@ -169,6 +184,7 @@ class DangerFinder:
 
 
 SEGMENTERS: dict[str, Callable[[Settings], Callable[[np.ndarray], list[Found]]]] = {
+    "onnx": OnnxBoxes,
     "yolo": YoloSegmenter,
     "rfdetr": RfdetrSegmenter,
 }

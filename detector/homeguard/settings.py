@@ -13,15 +13,18 @@ class Settings(BaseSettings):
     database_url: str = Field("postgresql://homeguard:homeguard@localhost:5432/homeguard", alias="DATABASE_URL")
     media_dir: Path = Field(Path("data/media"), alias="MEDIA_DIR")
     secrets_key: str | None = Field(None, alias="SECRETS_KEY")  # same key as the API; decrypts camera sources
-    detector: Literal["yolo", "rfdetr"] = "yolo"
-    model: str = "yolo26n.pt"  # YOLO weights file
+    detector: Literal["onnx", "yolo", "rfdetr"] = "onnx"  # onnx: YOLOX on ONNX Runtime, Apache 2.0 end to end
+    onnx_model: str = "yolox-s"  # yolox-nano | yolox-tiny | yolox-s, or a path to a YOLOX-format .onnx file
+    models_dir: Path = Path.home() / ".cache" / "homeguard"
+    threads: int = 0  # ONNX Runtime CPU threads; 0 lets it pick
+    model: str = "yolo26n.pt"  # YOLO weights file (detector=yolo, AGPL-3.0)
     rfdetr_size: Literal["nano", "small", "medium", "large"] = "nano"  # the RF-DETR sizes under Apache 2.0
     auto_zones: bool = True  # find sofas, chairs, tables (and stairs, stoves) on a camera with no zones
     auto_zones_model: str = "yolo26m-seg.pt"
     auto_danger: bool = True  # needs the autozones extra (Grounding DINO); skipped with a warning without it
     auto_danger_model: str = "IDEA-Research/grounding-dino-tiny"
     rescan_hours: float = 24.0
-    device: str | None = None  # "mps" on Apple Silicon, "cuda", or None for auto/CPU
+    device: str | None = None  # cpu, cuda, tensorrt, openvino, coreml or mps; None picks the fastest installed
     confidence: float = 0.35
     baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby
     confirm_provider: Literal["none", "claude", "ollama"] = "none"

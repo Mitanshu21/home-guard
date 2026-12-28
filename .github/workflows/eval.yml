@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       detectors:
-        description: "Comma list: yolo, rfdetr:nano|small|medium|large"
-        default: "yolo,rfdetr:nano,rfdetr:small"
+        description: "Comma list: onnx:yolox-nano|yolox-tiny|yolox-s, yolo, rfdetr:nano|small|medium|large"
+        default: "onnx:yolox-nano,onnx:yolox-tiny,onnx:yolox-s,yolo"
       demos:
         description: "Clip ids to render as README GIFs (space separated, optional)"
         default: ""
@@ -22,11 +22,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: detector/pyproject.toml }
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
-      - name: Install detector with RF-DETR and the zone finder
+      - name: Install detector with YOLO, RF-DETR and the zone finder for comparison
         working-directory: detector
         run: |
           pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
-          pip install -e ".[rfdetr,autozones]"
+          pip install -e ".[yolo,rfdetr,autozones]"
       - name: Download clips and contact sheets
         run: python eval/fetch.py --sheets out/sheets
       - name: Score

@@ -51,7 +51,11 @@ def main() -> None:
     e = sub.add_parser("eval", help="precision and recall per alert type on labelled clips")
     e.add_argument("manifest", help="clips.json with zones and truth spans")
     e.add_argument("--clips", required=True, help="folder holding <id>.mp4 for each clip")
-    e.add_argument("--detectors", default="yolo,rfdetr:nano", help="comma list: yolo, rfdetr:nano|small|medium|large")
+    e.add_argument(
+        "--detectors",
+        default="onnx:yolox-s",
+        help="comma list: onnx[:yolox-nano|yolox-tiny|yolox-s|file.onnx], yolo[:file.pt], rfdetr[:nano|small|...]",
+    )
     e.add_argument("--fps", type=float, default=5)
     e.add_argument("--json", help="also write the full report, with every alert, here")
     e.add_argument("--md", help="also write the summary table here")

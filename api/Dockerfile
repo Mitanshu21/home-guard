@@ -14,6 +14,9 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY api/package.json ./
 COPY db/migrations ./migrations
+# A new media volume takes its owner from the first container that mounts it, and that is this one. The detector
+# writes to it as uid 1000, the same uid as node.
+RUN mkdir -p /data/media && chown 1000:1000 /data/media
 USER node
 EXPOSE 4000
 # 127.0.0.1, not localhost: where localhost resolves to ::1 first (Docker Desktop) the IPv4-only listener refuses it.

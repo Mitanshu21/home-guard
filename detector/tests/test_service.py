@@ -1,0 +1,52 @@
+import threading
+
+from homeguard import service
+from homeguard.settings import Settings
+from homeguard.store import CameraConfig
+
+
+def test_a_dead_worker_is_stopped_before_it_is_replaced(monkeypatch):
+    """Its stream reader only ends on `stop`: without it every crash leaks a thread that keeps decoding video."""
+    made = []
+
+    class Store:
+        def __init__(self, *_):
+            pass
+
+        def revision(self):
+            return 1
+
+        def cameras(self):
+            return [CameraConfig("c1", "Hall", "rtsp://x", 5, (), any_zones=False)]
+
+    class DeadWorker:
+        last_frame = 0.0
+
+        def __init__(self, cam, *_):
+            self.cam, self.stop = cam, threading.Event()
+            made.append(self)
+
+        def start(self):
+            pass
+
+        def is_alive(self):
+            return False
+
+    class Stopping(threading.Event):
+        def wait(self, timeout=None):  # one pass of the supervisor loop
+            self.set()
+            return True
+
+    monkeypatch.setattr(service, "Store", Store)
+    monkeypatch.setattr(service, "CameraWorker", DeadWorker)
+    monkeypatch.setitem(service.DETECTORS, "onnx", lambda s: None)
+    monkeypatch.setattr(service, "make_confirmer", lambda s: None)
+    monkeypatch.setattr(service.observability, "serve", lambda *_: None)
+    monkeypatch.setattr(service.signal, "signal", lambda *_: None)
+    stopping = Stopping()
+    monkeypatch.setattr(service, "threading", type("T", (), {"Event": staticmethod(lambda: stopping)}))
+
+    service.serve(Settings(auto_zones=False))
+
+    assert len(made) == 2
+    assert made[0].stop.is_set()  # shutdown only stops the replacement, so this came from the restart

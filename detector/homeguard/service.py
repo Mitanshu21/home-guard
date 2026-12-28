@@ -47,6 +47,7 @@ def serve(s: Settings) -> None:
             for cid, w in list(workers.items()):
                 if not w.is_alive() and not w.stop.is_set():
                     log.error("camera worker died, restarting", extra={"camera": w.cam.name})
+                    w.stop.set()  # ends its stream reader, which would otherwise keep decoding forever
                     workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool, scanner, blur)
                     workers[cid].start()
             stopping.wait(s.reload_interval_s)

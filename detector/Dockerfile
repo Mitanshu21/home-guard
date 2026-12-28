@@ -16,7 +16,8 @@ RUN case ",$EXTRAS," in *,yolo,*|*,rfdetr,*|*,autozones,*) \
       apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/* \
       && pip install --no-cache-dir --extra-index-url "$TORCH_INDEX" torch torchvision;; esac \
  && pip install --no-cache-dir ".[$EXTRAS]" \
- && chown -R app /app
+ && mkdir -p /data/media \
+ && chown -R app /app /data/media
 
 USER app
 ENV MEDIA_DIR=/data/media DETECTOR_MODELS_DIR=/app/models

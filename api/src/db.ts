@@ -5,8 +5,11 @@ import postgres from "postgres";
 export type Sql = postgres.Sql;
 export type Tx = postgres.TransactionSql;
 
+/** Event ids are bigserial; return them as JSON numbers, as the API documents, not strings (safe below 2^53). */
+const int8 = { to: 20, from: [20], serialize: (n: number) => String(n), parse: (s: string) => Number(s) };
+
 export function connect(url: string): Sql {
-  return postgres(url, { max: 10, onnotice: () => {} });
+  return postgres(url, { max: 10, onnotice: () => {}, types: { int8 } });
 }
 
 /** Apply db/migrations/*.sql in name order, once each, inside a transaction with an advisory lock. */

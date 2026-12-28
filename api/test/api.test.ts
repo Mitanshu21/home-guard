@@ -134,6 +134,8 @@ describe("cameras and zones", () => {
                 values (${cameraId}, 'sofa', 'furniture', 'pet', 'warning', 0.8, 'snapshots/e1.jpg', 'sent')`;
     const page = (await api("GET", "/api/events?limit=2")).json();
     expect(page.items).toHaveLength(2);
+    expect(typeof page.items[0].id).toBe("number");
+    expect(typeof page.next).toBe("number");
     expect(page.items[0].title).toBe("Pet chewing or damaging the sofa");
     const rest = (await api("GET", `/api/events?limit=2&before=${page.next}`)).json();
     expect(rest.items).toHaveLength(1);

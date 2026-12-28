@@ -22,6 +22,7 @@ from .detection import DETECTORS, Detector, configure
 from .pipeline import Pipeline
 from .rules import Detection
 from .settings import Settings
+from .worker import SCAN_WAIT_S
 
 KINDS = {"furniture": "chewing", "surface": "climbing", "danger": "danger zone"}
 LATE_S = 2.0
@@ -87,8 +88,12 @@ def ratio(num: int, den: int) -> str:
     return f"{num / den:.0%} ({num}/{den})" if den else "n/a (0)"
 
 
-def first_frame(video: Path) -> np.ndarray:
-    return next(iter(camera.frames(str(video), 1, live=False)))[1]
+def scan_frame(video: Path, detector: Detector) -> np.ndarray:
+    """The frame a live camera scans for zones: the first with no pet or person, else the last before SCAN_WAIT_S."""
+    for t, frame in camera.frames(str(video), 1, live=False):
+        if not detector(frame) or t >= SCAN_WAIT_S:
+            break
+    return frame
 
 
 def run(
@@ -108,7 +113,7 @@ def run(
         per_clip, seconds = {}, 0.0
         for clip in clips:
             video = clip_dir / f"{clip['id']}.mp4"
-            zones = scan(first_frame(video)) if scan else clip["zones"]
+            zones = scan(scan_frame(video, detector)) if scan else clip["zones"]
             found[clip["id"]] = zones
             fired, length = alerts(Pipeline(media.zones_from_json(zones), detector, s.grace_s), video, fps)
             seconds += length

@@ -30,7 +30,8 @@ sent anywhere except the one-time model download from GitHub (skipped in the Doc
 | Tampered model weights | every downloaded model is checked against a pinned SHA-256 | done, tested |
 | Clickjacking, content sniffing | Caddy sends `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy` | done |
 | Unreviewed upstream image changes | third-party images pinned (go2rtc 1.11.0, PostgreSQL 16, Caddy 2) | done; not by digest |
-| Secrets in the repository | gitleaks run over the full history before encryption landed: one test-only value, marked | done once; not in CI |
+| Secrets in the repository | gitleaks over the full history on every push (one test-only value, marked) | done, in CI |
+| Known-vulnerable dependencies | `npm audit` (API, dashboard) and `pip-audit` (detector) on every push, failing on high severity | done, in CI |
 | Webhook URL pointing at an internal service (SSRF) | only a signed-in admin can set one | accepted risk for a single-owner install |
 
 ## Not done yet
@@ -40,7 +41,7 @@ sent anywhere except the one-time model download from GitHub (skipped in the Doc
 - **No MFA, no audit log** of who changed cameras, zones or channels.
 - **TLS is optional on the LAN.** `SITE_ADDRESS=https://…` turns it on with Caddy's local CA; plain HTTP is the default
   for a first run.
-- **No dependency or image scanning in CI**, and no signed images or SBOM.
+- **No container image scanning**, no signed images and no generated SBOM; dependencies are audited, images are not.
 - **The phone-browser camera** relays frames through the API process memory; frames are not encrypted beyond TLS.
 
 ## Reporting

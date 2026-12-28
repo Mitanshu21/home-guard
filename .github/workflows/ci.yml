@@ -18,6 +18,19 @@ jobs:
       - run: biome ci api web
       - run: pipx run openapi-spec-validator docs/openapi.yaml
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secrets in the full history
+        run: docker run --rm --user "$(id -u)" -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Known vulnerabilities in runtime dependencies
+        run: |
+          (cd api && npm audit --omit=dev --audit-level=high)
+          (cd web && npm audit --omit=dev --audit-level=high)
+          pipx run pip-audit detector
+
   detector:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: detector } }

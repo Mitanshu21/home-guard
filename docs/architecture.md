@@ -5,7 +5,7 @@ flowchart LR
   cam["Tapo / RTSP cameras"] --> go2rtc
   subgraph Docker Compose
     go2rtc["go2rtc<br/>one connection per camera"]
-    det["detector (Python)<br/>YOLO26n · zones · rules"]
+    det["detector (Python)<br/>YOLOX on ONNX Runtime · zones · rules"]
     pg[("PostgreSQL<br/>cameras · zones · events · outbox")]
     api["api (Fastify, TypeScript)<br/>auth · REST · notifier · live proxy"]
     web["web (Next.js)<br/>dashboard"]
@@ -16,7 +16,8 @@ flowchart LR
   det -- insert event --> pg
   det -- write --> media
   pg -- LISTEN/NOTIFY --> api
-  api -- push with snapshot --> phone["ntfy · Telegram · webhook"]
+  api -- push with snapshot --> phone["ntfy · Telegram · signed webhook"]
+  api -- SSE event stream --> client["NVR / vendor cloud<br/>(API key)"]
   api -- read --> media
   api -- MSE websocket --> go2rtc
   browser["Browser"] --> caddy
@@ -53,10 +54,17 @@ The phone opens `/cameras/:id/phone`, captures with `getUserMedia` and sends JPE
 - **Metrics:** `detector:9100/metrics` (frames, inference time histogram, events by kind/status, last-frame time per camera) and `api:4000/metrics` (HTTP latency, notifications by channel/result, Node runtime). Point Prometheus at both.
 - **Health:** `detector /healthz` is 503 when any camera has had no frame for 30 s; `api /readyz` checks the database. Docker health checks use them.
 
+## Integration
+
+Other systems authenticate with API keys and receive alerts as `home-guard.event.v1`, by signed webhook or the
+server-sent event stream; see [events.md](events.md) and [openapi.yaml](openapi.yaml).
+
 ## Security
 
-- Session cookie (HTTP-only, SameSite=Lax, JWT HS256, 7 days); set `COOKIE_SECURE=true` behind HTTPS. Login is rate-limited.
-- Every `/api` route, media file and live stream needs a session. Media paths are served from one root with traversal blocked.
+Threat model and open items: [security.md](security.md).
+
+- Session cookie (HTTP-only, SameSite=Lax, JWT HS256, 7 days); set `COOKIE_SECURE=true` behind HTTPS. Login is rate-limited. API keys are stored as SHA-256 hashes.
+- Every `/api` route, media file and live stream needs a session or an API key. Media paths are served from one root with traversal blocked.
 - Camera passwords are never returned to the browser; channel tokens are shown as `***`.
 - Only Caddy publishes a port. go2rtc, PostgreSQL and the services' metrics stay on the internal network.
 - Camera sources (RTSP URLs with passwords) are encrypted at rest with AES-256-GCM. The key (`SECRETS_KEY`) lives only in the environment of the API and detector, never in the database or the repo. Rows written before encryption are encrypted on API start-up and every minute after. The `enc:v1:` prefix leaves room to rotate keys later.

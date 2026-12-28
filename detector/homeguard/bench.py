@@ -6,8 +6,8 @@ are timed too. Video decoding is not, since go2rtc or the camera does most of it
 
 import os
 import platform
+import subprocess
 import time
-from pathlib import Path
 from typing import Any
 
 import cv2
@@ -19,12 +19,15 @@ from .settings import Settings
 
 
 def cpu_name() -> str:
-    try:
-        for line in Path("/proc/cpuinfo").read_text().splitlines():
-            if line.lower().startswith(("model name", "hardware", "cpu model")):
-                return line.split(":", 1)[1].strip()
-    except OSError:
-        pass
+    """The CPU model; lscpu also knows ARM cores (Neoverse, Cortex) that /proc/cpuinfo only lists by part number."""
+    for cmd in (["lscpu"], ["sysctl", "-n", "machdep.cpu.brand_string"]):
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for line in out.splitlines():
+            if line.startswith("Model name:") or cmd[0] == "sysctl":
+                return line.split(":", 1)[-1].strip()
     return platform.processor() or platform.machine()
 
 

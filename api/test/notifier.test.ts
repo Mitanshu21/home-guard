@@ -1,7 +1,8 @@
+import { createHmac } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { backoff } from "../src/alerts.js";
-import type { Alert } from "../src/channels.js";
+import { backoff, type EventRow, eventV1 } from "../src/alerts.js";
+import { type Alert, senders } from "../src/channels.js";
 import type { Sql } from "../src/db.js";
 import { Notifier } from "../src/notifier.js";
 import { freshDb, testConfig } from "./setup.js";
@@ -107,5 +108,48 @@ describe("notifier", () => {
 
   it("backs off exponentially, capped at five minutes", () => {
     expect([1, 2, 3, 4, 10].map(backoff)).toEqual([5, 10, 20, 40, 300]);
+  });
+});
+
+describe("webhook", () => {
+  it("posts the versioned event with Standard Webhooks headers that verify", async () => {
+    const calls: { headers: Record<string, string>; body: string }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      calls.push({ headers: init.headers as Record<string, string>, body: String(init.body) });
+      return new Response(null, { status: 204 });
+    }) as typeof fetch;
+    try {
+      const id = await event("critical");
+      const [row] = await sql<EventRow[]>`
+        select e.*, c.name as camera_name from events e join cameras c on c.id = e.camera_id where e.id = ${id}`;
+      const alert = {
+        id,
+        title: "",
+        message: "",
+        severity: "critical" as const,
+        subject: "pet",
+        event: eventV1(row!, "https://hg.example"),
+      };
+      await senders.webhook({ url: "https://receiver.example/hook", secret: "whsec_c2VjcmV0" }, alert);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    const [{ headers, body }] = calls as [(typeof calls)[0]];
+    const payload = JSON.parse(body);
+    expect(payload).toMatchObject({
+      schema: "home-guard.event.v1",
+      type: "climbing",
+      severity: "critical",
+      subject: "pet",
+      camera: { id: cameraId, name: "Living room" },
+      zone: { name: "dining table", kind: "surface" },
+      snapshot_url: "https://hg.example/api/media/snapshots/e1.jpg",
+    });
+    expect(headers["webhook-id"]).toBe(payload.id);
+    const expected = createHmac("sha256", Buffer.from("secret"))
+      .update(`${headers["webhook-id"]}.${headers["webhook-timestamp"]}.${body}`)
+      .digest("base64");
+    expect(headers["webhook-signature"]).toBe(`v1,${expected}`);
   });
 });

@@ -173,3 +173,34 @@ describe("api keys", () => {
     expect((await app.inject({ url: "/api/events", headers: bearer })).statusCode).toBe(401);
   });
 });
+
+describe("live event stream", () => {
+  it("streams new alerts as home-guard.event.v1, skips suppressed ones and resumes from Last-Event-ID", async () => {
+    const [camera] = await sql`insert into cameras (name, source) values ('Hall', 'rtsp://x') returning id`;
+    const insert = async (status: string) => {
+      const [row] = await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, status)
+                              values (${camera!.id}, 'stairs', 'danger', 'baby', 'critical', 0.9, ${status}) returning id`;
+      return row!.id as number;
+    };
+    const before = await insert("sent");
+    const url = await app.listen({ port: 0, host: "127.0.0.1" });
+    const res = await fetch(`${url}/api/events/stream`, { headers: { cookie, "last-event-id": String(before - 1) } });
+    const reader = res.body!.getReader();
+    let text = "";
+    const until = async (needle: string) => {
+      while (!text.includes(needle)) text += new TextDecoder().decode((await reader.read()).value);
+    };
+    await until(`id: ${before}\n`);
+    await new Promise((r) => setTimeout(r, 200)); // the LISTEN is in place before the history is sent
+    await insert("suppressed");
+    const live = await insert("pending");
+    await until(`id: ${live}\n`);
+    await reader.cancel();
+    const events = text
+      .split("\n")
+      .filter((l) => l.startsWith("data: "))
+      .map((l) => JSON.parse(l.slice(6)));
+    expect(events.map((e) => e.id)).toEqual([`evt_${before}`, `evt_${live}`]);
+    expect(events[1]).toMatchObject({ schema: "home-guard.event.v1", type: "danger_zone", subject: "baby", camera: { name: "Hall" } });
+  });
+});

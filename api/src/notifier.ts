@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyBaseLogger } from "fastify";
-import { backoff, type EventRow, severityRank, title } from "./alerts.js";
+import { backoff, type EventRow, eventV1, severityRank, title } from "./alerts.js";
 import { type ChannelKind, senders } from "./channels.js";
 import type { Config } from "./config.js";
 import type { Sql, Tx } from "./db.js";
@@ -65,8 +65,8 @@ export class Notifier {
   private async batch(): Promise<number> {
     return this.sql.begin(async (tx) => {
       const events = await tx<EventRow[]>`
-        select e.id, e.camera_id, c.name as camera_name, e.zone_name, e.kind, e.subject, e.severity, e.note,
-               e.snapshot, e.attempts
+        select e.id, e.camera_id, c.name as camera_name, e.zone_id, e.zone_name, e.kind, e.subject, e.severity,
+               e.confidence, e.note, e.snapshot, e.clip, e.attempts, e.created_at
         from events e join cameras c on c.id = e.camera_id
         where e.status = 'pending' and e.next_attempt_at <= now()
         order by e.id limit 10 for update of e skip locked`;
@@ -113,6 +113,7 @@ export class Notifier {
       subject: event.subject,
       url: this.config.PUBLIC_URL && `${this.config.PUBLIC_URL}/events?id=${event.id}`,
       snapshot,
+      event: eventV1(event, this.config.PUBLIC_URL),
     };
     const errors: string[] = [];
     for (const channel of channels) {

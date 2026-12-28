@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import type { EventV1 } from "./alerts.js";
 
 export interface Alert {
   id: number;
@@ -9,6 +10,13 @@ export interface Alert {
   subject: string;
   url?: string;
   snapshot?: Uint8Array<ArrayBuffer>;
+  event: EventV1;
+}
+
+/** Standard Webhooks (standardwebhooks.com) signature: HMAC-SHA256 over "id.timestamp.body", base64. */
+export function signWebhook(secret: string, id: string, timestamp: number, body: string): string {
+  const key = secret.startsWith("whsec_") ? Buffer.from(secret.slice(6), "base64") : Buffer.from(secret);
+  return `v1,${createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64")}`;
 }
 
 export const channelConfigs = {
@@ -56,9 +64,15 @@ export const senders: Record<ChannelKind, Sender> = {
 
   async webhook(raw, alert) {
     const c = channelConfigs.webhook.parse(raw);
-    const body = JSON.stringify({ ...alert, snapshot: alert.snapshot && Buffer.from(alert.snapshot).toString("base64") });
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (c.secret) headers["X-HomeGuard-Signature"] = `sha256=${createHmac("sha256", c.secret).update(body).digest("hex")}`;
+    const snapshot = alert.snapshot && Buffer.from(alert.snapshot).toString("base64");
+    const body = JSON.stringify({ ...alert.event, ...(snapshot && { snapshot_jpeg_base64: snapshot }) });
+    const timestamp = Math.floor(Date.now() / 1000);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "webhook-id": alert.event.id, // the same on every retry, so receivers can drop duplicates
+      "webhook-timestamp": String(timestamp),
+    };
+    if (c.secret) headers["webhook-signature"] = signWebhook(c.secret, alert.event.id, timestamp, body);
     await ok(await fetch(c.url, { method: "POST", body, headers, signal: timeout() }));
   },
 };

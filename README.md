@@ -170,7 +170,7 @@ Haiku 5.5 is the default because the check is a short yes or no on a few frames 
 
 ## API
 
-All routes under `/api` need a session cookie from `POST /api/auth/login`.
+All routes under `/api` need a session cookie from `POST /api/auth/login` or an API key.
 
 | Method | Route | |
 |---|---|---|
@@ -179,13 +179,15 @@ All routes under `/api` need a session cookie from `POST /api/auth/login`.
 | `GET POST` | `/api/cameras/:id/zones` | List and add zones |
 | `PATCH DELETE` | `/api/zones/:id` | Edit and delete zones |
 | `GET` | `/api/events?camera&kind&status&before&limit` | Cursor-paginated events |
+| `GET` | `/api/events/stream` | Live alerts as server-sent events |
+| `GET POST DELETE` | `/api/keys`, `/api/keys/:id` | API keys (from a signed-in session only) |
 | `POST` | `/api/events/:id/ack` | Acknowledge |
 | `GET` | `/api/stats` | Last-24-hour counters |
 | `GET POST PATCH DELETE` | `/api/channels`, `/api/channels/:id` | Alert channels (secrets masked) |
 | `POST` | `/api/channels/:id/test` | Send a test alert |
 | `GET` | `/api/media/*`, `/api/live/*` | Snapshots, clips, previews; go2rtc player |
 
-Webhook alerts are JSON (`id, title, message, severity, subject, url, snapshot` as base64) with an optional `X-HomeGuard-Signature: sha256=<hmac>` header.
+Machine clients use an API key (`Authorization: Bearer hg_…`, Settings → API keys). Alerts reach other systems as a versioned `home-guard.event.v1` JSON object, by signed webhook ([Standard Webhooks](https://www.standardwebhooks.com)) or the live stream `GET /api/events/stream` (server-sent events). Schema, signature check and retry rules: [docs/events.md](docs/events.md).
 
 ## Development
 

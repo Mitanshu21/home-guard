@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { title } from "../alerts.js";
+import { type EventRow, eventV1, title } from "../alerts.js";
 import type { Deps } from "../app.js";
 
 const Query = z.object({
@@ -11,10 +11,30 @@ const Query = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-export default async function eventRoutes(app: FastifyInstance, { sql }: Deps) {
+export default async function eventRoutes(app: FastifyInstance, { sql, config }: Deps) {
+  /** Server-sent events: every alert as a home-guard.event.v1 the moment it is recorded. Resumes from Last-Event-ID. */
+  app.get("/api/events/stream", async (req, reply) => {
+    reply.hijack();
+    reply.raw.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", "x-accel-buffering": "no" });
+    const write = (rows: EventRow[]) => {
+      for (const r of rows) reply.raw.write(`id: ${r.id}\nevent: alert\ndata: ${JSON.stringify(eventV1(r, config.PUBLIC_URL))}\n\n`);
+    };
+    const select = (where: ReturnType<typeof sql>) => sql<EventRow[]>`
+      select e.*, c.name as camera_name from events e join cameras c on c.id = e.camera_id
+      where e.status <> 'suppressed' and ${where} order by e.id limit 100`;
+    const { unlisten } = await sql.listen("events", (id) => void select(sql`e.id = ${Number(id)}`).then(write));
+    const last = Number(req.headers["last-event-id"]);
+    if (last) write(await select(sql`e.id > ${last}`));
+    const ping = setInterval(() => reply.raw.write(": ping\n\n"), 25_000);
+    req.raw.on("close", () => {
+      clearInterval(ping);
+      void unlisten();
+    });
+  });
+
   app.get("/api/events", async (req) => {
     const q = Query.parse(req.query);
-    const rows = await sql<{ id: number; kind: "furniture"; subject: string; zone_name: string }[]>`
+    const rows = await sql<{ id: number; kind: "furniture"; subject: "pet"; zone_name: string }[]>`
       select e.*, c.name as camera_name,
              (select count(*)::int from deliveries d where d.event_id = e.id) as deliveries
       from events e join cameras c on c.id = e.camera_id

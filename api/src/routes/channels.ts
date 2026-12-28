@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { type EventRow, eventV1 } from "../alerts.js";
 import type { Deps } from "../app.js";
 import { channelConfigs, senders } from "../channels.js";
 
@@ -15,6 +16,21 @@ const Common = z.object({
   enabled: z.boolean().default(true),
 });
 const Patch = Common.partial();
+const SAMPLE: EventRow = {
+  id: 0,
+  camera_id: "test",
+  camera_name: "Test camera",
+  zone_id: null,
+  zone_name: "sofa",
+  kind: "furniture",
+  subject: "pet",
+  severity: "warning",
+  confidence: 1,
+  note: "Test alert",
+  snapshot: null,
+  attempts: 0,
+  created_at: new Date(0),
+};
 
 /** Show which secrets are set without revealing them. */
 const redact = (config: Record<string, unknown>) =>
@@ -61,6 +77,7 @@ export default async function channelRoutes(app: FastifyInstance, { sql }: Deps)
         message: "Alerts reach this channel.",
         severity: "warning",
         subject: "pet",
+        event: { ...eventV1(SAMPLE), id: "evt_test", created_at: new Date().toISOString() },
       });
       return { ok: true };
     } catch (err) {

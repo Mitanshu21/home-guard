@@ -1,0 +1,2 @@
+# Test-only JWT secret in api/test/setup.ts, from before it was marked gitleaks:allow.
+abf0e6179cf12dd151ee361d660a57c9b18d380b:api/test/setup.ts:generic-api-key:13

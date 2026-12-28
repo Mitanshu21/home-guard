@@ -1,4 +1,5 @@
-# Exports D-FINE (Apache-2.0) COCO checkpoints to ONNX for the detector. Run by hand; the files come back as an artifact.
+# Exports D-FINE (Apache-2.0) COCO checkpoints to ONNX for the detector. Run by hand; the files land on the models
+# branch, where the detector downloads them from a fixed commit and checks their SHA-256.
 name: export
 
 on:
@@ -7,6 +8,9 @@ on:
       sizes:
         description: "D-FINE sizes, space separated: n s m"
         default: "n s"
+
+permissions:
+  contents: write
 
 env:
   DFINE_COMMIT: c09540b2475cc6eff45b1e1322bbb28eea19bb26
@@ -37,5 +41,12 @@ jobs:
             mv "dfine_${s}_coco.onnx" "../out/dfine-${s}.onnx"
           done
           cd ../out && sha256sum *.onnx | tee SHA256SUMS && ls -la
-      - uses: actions/upload-artifact@v4
-        with: { name: dfine-onnx, path: out }
+      - name: Save to the models branch
+        run: |
+          git init -q models && cd models
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git fetch -q --depth 1 origin models; then git checkout -q -b models FETCH_HEAD; else git checkout -q --orphan models; fi
+          cp ../out/* . && printf '%s\n' "D-FINE COCO models (Apache-2.0, https://github.com/Peterande/D-FINE) exported to ONNX" \
+            "at commit $DFINE_COMMIT by .github/workflows/export.yml." > README.md
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "D-FINE ${{ inputs.sizes }} from $DFINE_COMMIT" && git push -q origin models

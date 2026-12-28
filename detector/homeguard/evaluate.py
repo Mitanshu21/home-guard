@@ -38,14 +38,16 @@ class Timed:
         return found
 
 
-def alerts(pipe: Pipeline, video: Path, fps: float) -> list[dict[str, Any]]:
-    out = []
+def alerts(pipe: Pipeline, video: Path, fps: float) -> tuple[list[dict[str, Any]], float]:
+    """Alerts fired on the clip, and the clip's length in seconds."""
+    out, end = [], 0.0
     for t, frame in camera.frames(str(video), fps, live=False):
+        end = t + 1 / fps
         out += [
             {"t": round(t, 1), "zone": e.zone.name, "kind": e.kind, "subject": e.subject}
             for e in pipe.step(t, frame).events
         ]
-    return out
+    return out, end
 
 
 def score(clip: dict, fired: list[dict], by_kind: bool = False) -> dict[str, dict[str, int]]:
@@ -103,18 +105,23 @@ def run(
         scan = Scanner(s) if auto_zones else None
         found: dict[str, list[dict]] = {}
         totals: dict[str, dict[str, int]] = defaultdict(lambda: {"alerts": 0, "correct": 0, "truth": 0, "caught": 0})
-        per_clip = {}
+        per_clip, seconds = {}, 0.0
         for clip in clips:
             video = clip_dir / f"{clip['id']}.mp4"
             zones = scan(first_frame(video)) if scan else clip["zones"]
             found[clip["id"]] = zones
-            fired = alerts(Pipeline(media.zones_from_json(zones), detector, s.grace_s), video, fps)
+            fired, length = alerts(Pipeline(media.zones_from_json(zones), detector, s.grace_s), video, fps)
+            seconds += length
             per_clip[clip["id"]] = fired
             for kind, c in score(clip, fired, by_kind=auto_zones).items():
                 for k, v in c.items():
                     totals[kind][k] += v
+        false = sum(c["alerts"] - c["correct"] for c in totals.values())
         report["detectors"][spec] = {
             "ms_per_frame": round(1000 * detector.seconds / max(detector.calls, 1), 1),
+            "footage_min": round(seconds / 60, 1),
+            "false_alarms": false,
+            "false_alarms_per_hour": round(false * 3600 / seconds, 1) if seconds else None,
             "totals": dict(totals),
             "alerts": per_clip,
             **({"zones": found} if auto_zones else {}),
@@ -140,4 +147,10 @@ def markdown(report: dict[str, Any]) -> str:
                 f"| {spec} | {label} | {ratio(c['correct'], c['alerts'])} | {ratio(c['caught'], c['truth'])} "
                 f"| {d['ms_per_frame']} |"
             )
+    lines.append("")
+    for spec, d in report["detectors"].items():
+        lines.append(
+            f"{spec}: {d['false_alarms']} false alarms in {d['footage_min']} minutes of footage "
+            f"({d['false_alarms_per_hour']} per hour; too little footage for a stable rate)."
+        )
     return "\n".join(lines)

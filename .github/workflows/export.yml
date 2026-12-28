@@ -1,0 +1,40 @@
+# Exports D-FINE (Apache-2.0) COCO checkpoints to ONNX for the detector. Run by hand; the files come back as an artifact.
+name: export
+
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "D-FINE sizes, space separated: n s m"
+        default: "n s"
+
+env:
+  DFINE_COMMIT: c09540b2475cc6eff45b1e1322bbb28eea19bb26
+
+jobs:
+  dfine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Get D-FINE at a fixed commit
+        run: |
+          git init -q dfine && cd dfine
+          git fetch -q --depth 1 https://github.com/Peterande/D-FINE "$DFINE_COMMIT" && git checkout -q FETCH_HEAD
+      - name: Install
+        working-directory: dfine
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -r requirements.txt onnx onnxsim onnxruntime
+      - name: Export
+        working-directory: dfine
+        run: |
+          mkdir -p ../out
+          for s in ${{ inputs.sizes }}; do
+            curl -fsSL -o "dfine_${s}_coco.pth" "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_${s}_coco.pth"
+            python tools/deployment/export_onnx.py -c "configs/dfine/dfine_hgnetv2_${s}_coco.yml" -r "dfine_${s}_coco.pth"
+            mv "dfine_${s}_coco.onnx" "../out/dfine-${s}.onnx"
+          done
+          cd ../out && sha256sum *.onnx | tee SHA256SUMS && ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: dfine-onnx, path: out }

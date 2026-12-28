@@ -4,8 +4,8 @@
   "fps": 5,
   "auto_zones": false,
   "detectors": {
-    "yolo": {
-      "ms_per_frame": 18.6,
+    "onnx:yolox-nano": {
+      "ms_per_frame": 14.8,
       "totals": {
         "surface": {
           "alerts": 5,
@@ -20,7 +20,211 @@
           "caught": 0
         },
         "danger": {
-          "alerts": 1,
+          "alerts": 3,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [
+          {
+            "t": 6.4,
+            "zone": "dining table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-18331178": [
+          {
+            "t": 1.0,
+            "zone": "table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 8.4,
+            "zone": "couch",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-853747": [],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 1.0,
+            "zone": "sofa",
+            "kind": "surface",
+            "subject": "baby"
+          },
+          {
+            "t": 6.8,
+            "zone": "side table",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.4,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": [
+          {
+            "t": 9.8,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ]
+      }
+    },
+    "onnx:yolox-tiny": {
+      "ms_per_frame": 43.9,
+      "totals": {
+        "surface": {
+          "alerts": 5,
+          "correct": 4,
+          "truth": 6,
+          "caught": 5
+        },
+        "furniture": {
+          "alerts": 2,
+          "correct": 0,
+          "truth": 0,
+          "caught": 0
+        },
+        "danger": {
+          "alerts": 2,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [
+          {
+            "t": 1.6,
+            "zone": "dining table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-18331178": [
+          {
+            "t": 1.0,
+            "zone": "table",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair seat",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 7.8,
+            "zone": "couch",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-853747": [],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 1.0,
+            "zone": "sofa",
+            "kind": "surface",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.2,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": [
+          {
+            "t": 9.8,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ]
+      }
+    },
+    "onnx:yolox-s": {
+      "ms_per_frame": 164.1,
+      "totals": {
+        "surface": {
+          "alerts": 5,
+          "correct": 4,
+          "truth": 6,
+          "caught": 5
+        },
+        "furniture": {
+          "alerts": 2,
+          "correct": 0,
+          "truth": 0,
+          "caught": 0
+        },
+        "danger": {
+          "alerts": 2,
           "correct": 1,
           "truth": 2,
           "caught": 1
@@ -93,11 +297,18 @@
             "subject": "baby"
           }
         ],
-        "pexels-5894835": []
+        "pexels-5894835": [
+          {
+            "t": 12.0,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ]
       }
     },
-    "rfdetr:nano": {
-      "ms_per_frame": 165.9,
+    "yolo": {
+      "ms_per_frame": 37.7,
       "totals": {
         "surface": {
           "alerts": 5,
@@ -153,7 +364,7 @@
         ],
         "pexels-8473397": [
           {
-            "t": 9.4,
+            "t": 9.6,
             "zone": "couch",
             "kind": "furniture",
             "subject": "pet"

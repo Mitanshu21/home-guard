@@ -4,8 +4,1081 @@
   "fps": 5,
   "auto_zones": true,
   "detectors": {
+    "onnx:yolox-nano": {
+      "ms_per_frame": 15.5,
+      "totals": {
+        "surface": {
+          "alerts": 4,
+          "correct": 2,
+          "truth": 6,
+          "caught": 3
+        },
+        "danger": {
+          "alerts": 2,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [],
+        "pexels-18331178": [],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 0.6,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [],
+        "pexels-853747": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 1.6,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.4,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": []
+      },
+      "zones": {
+        "pexels-6869523": [],
+        "pexels-18331178": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.001
+              ],
+              [
+                0.423,
+                0.001
+              ],
+              [
+                0.423,
+                0.495
+              ],
+              [
+                0.002,
+                0.495
+              ]
+            ]
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.005,
+                0.097
+              ],
+              [
+                1.0,
+                0.097
+              ],
+              [
+                1.0,
+                0.631
+              ],
+              [
+                0.005,
+                0.631
+              ]
+            ]
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.002,
+                0.371
+              ],
+              [
+                0.968,
+                0.371
+              ],
+              [
+                0.968,
+                0.994
+              ],
+              [
+                0.002,
+                0.994
+              ]
+            ]
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.507
+              ],
+              [
+                0.998,
+                0.507
+              ],
+              [
+                0.998,
+                0.998
+              ],
+              [
+                0.002,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-6953362": [],
+        "pexels-853747": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.418,
+                0.212
+              ],
+              [
+                1.0,
+                0.212
+              ],
+              [
+                1.0,
+                1.0
+              ],
+              [
+                0.418,
+                1.0
+              ]
+            ]
+          },
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.418,
+                0.215
+              ],
+              [
+                0.996,
+                0.215
+              ],
+              [
+                0.996,
+                1.0
+              ],
+              [
+                0.418,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.175,
+                0.618
+              ],
+              [
+                0.476,
+                0.618
+              ],
+              [
+                0.476,
+                0.748
+              ],
+              [
+                0.175,
+                0.748
+              ]
+            ]
+          },
+          {
+            "name": "chair top 2",
+            "kind": "surface",
+            "points": [
+              [
+                0.008,
+                0.69
+              ],
+              [
+                0.248,
+                0.69
+              ],
+              [
+                0.248,
+                0.792
+              ],
+              [
+                0.008,
+                0.792
+              ]
+            ]
+          },
+          {
+            "name": "chair top 3",
+            "kind": "surface",
+            "points": [
+              [
+                0.765,
+                0.559
+              ],
+              [
+                0.909,
+                0.559
+              ],
+              [
+                0.909,
+                0.656
+              ],
+              [
+                0.765,
+                0.656
+              ]
+            ]
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.258,
+                0.061
+              ],
+              [
+                0.666,
+                0.061
+              ],
+              [
+                0.666,
+                0.998
+              ],
+              [
+                0.258,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-5894835": []
+      }
+    },
+    "onnx:yolox-tiny": {
+      "ms_per_frame": 46.4,
+      "totals": {
+        "surface": {
+          "alerts": 3,
+          "correct": 2,
+          "truth": 6,
+          "caught": 3
+        },
+        "danger": {
+          "alerts": 2,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        },
+        "furniture": {
+          "alerts": 1,
+          "correct": 0,
+          "truth": 0,
+          "caught": 0
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [],
+        "pexels-18331178": [],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 0.6,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-853747": [],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.2,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": []
+      },
+      "zones": {
+        "pexels-6869523": [],
+        "pexels-18331178": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.001
+              ],
+              [
+                0.423,
+                0.001
+              ],
+              [
+                0.423,
+                0.495
+              ],
+              [
+                0.002,
+                0.495
+              ]
+            ]
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.005,
+                0.157
+              ],
+              [
+                0.993,
+                0.157
+              ],
+              [
+                0.993,
+                0.634
+              ],
+              [
+                0.005,
+                0.634
+              ]
+            ]
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.0,
+                0.369
+              ],
+              [
+                0.97,
+                0.369
+              ],
+              [
+                0.97,
+                1.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.507
+              ],
+              [
+                0.998,
+                0.507
+              ],
+              [
+                0.998,
+                0.998
+              ],
+              [
+                0.002,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.0,
+                0.069
+              ],
+              [
+                0.996,
+                0.069
+              ],
+              [
+                0.996,
+                1.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        ],
+        "pexels-853747": [
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.422,
+                0.204
+              ],
+              [
+                0.996,
+                0.204
+              ],
+              [
+                0.996,
+                0.989
+              ],
+              [
+                0.422,
+                0.989
+              ]
+            ]
+          },
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.417,
+                0.217
+              ],
+              [
+                0.993,
+                0.217
+              ],
+              [
+                0.993,
+                0.712
+              ],
+              [
+                0.417,
+                0.712
+              ]
+            ]
+          },
+          {
+            "name": "chair top 2",
+            "kind": "surface",
+            "points": [
+              [
+                0.017,
+                0.289
+              ],
+              [
+                0.391,
+                0.289
+              ],
+              [
+                0.391,
+                0.592
+              ],
+              [
+                0.017,
+                0.592
+              ]
+            ]
+          },
+          {
+            "name": "table top",
+            "kind": "surface",
+            "points": [
+              [
+                0.013,
+                0.73
+              ],
+              [
+                0.448,
+                0.73
+              ],
+              [
+                0.448,
+                0.985
+              ],
+              [
+                0.013,
+                0.985
+              ]
+            ]
+          }
+        ],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.157,
+                0.601
+              ],
+              [
+                0.516,
+                0.601
+              ],
+              [
+                0.516,
+                0.746
+              ],
+              [
+                0.157,
+                0.746
+              ]
+            ]
+          },
+          {
+            "name": "chair top 2",
+            "kind": "surface",
+            "points": [
+              [
+                0.004,
+                0.689
+              ],
+              [
+                0.251,
+                0.689
+              ],
+              [
+                0.251,
+                0.79
+              ],
+              [
+                0.004,
+                0.79
+              ]
+            ]
+          },
+          {
+            "name": "chair top 3",
+            "kind": "surface",
+            "points": [
+              [
+                0.77,
+                0.558
+              ],
+              [
+                0.903,
+                0.558
+              ],
+              [
+                0.903,
+                0.626
+              ],
+              [
+                0.77,
+                0.626
+              ]
+            ]
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.258,
+                0.061
+              ],
+              [
+                0.666,
+                0.061
+              ],
+              [
+                0.666,
+                0.998
+              ],
+              [
+                0.258,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-5894835": []
+      }
+    },
+    "onnx:yolox-s": {
+      "ms_per_frame": 168.1,
+      "totals": {
+        "surface": {
+          "alerts": 4,
+          "correct": 2,
+          "truth": 6,
+          "caught": 3
+        },
+        "danger": {
+          "alerts": 2,
+          "correct": 1,
+          "truth": 2,
+          "caught": 1
+        },
+        "furniture": {
+          "alerts": 2,
+          "correct": 0,
+          "truth": 0,
+          "caught": 0
+        }
+      },
+      "alerts": {
+        "pexels-6869523": [],
+        "pexels-18331178": [],
+        "pexels-6853903": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "t": 0.6,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "pet"
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "pet"
+          }
+        ],
+        "pexels-853747": [
+          {
+            "t": 1.0,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "pet"
+          }
+        ],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "t": 3.2,
+            "zone": "sofa",
+            "kind": "furniture",
+            "subject": "baby"
+          },
+          {
+            "t": 5.6,
+            "zone": "chair top",
+            "kind": "surface",
+            "subject": "baby"
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "t": 6.2,
+            "zone": "stairs",
+            "kind": "danger",
+            "subject": "baby"
+          }
+        ],
+        "pexels-5894835": []
+      },
+      "zones": {
+        "pexels-6869523": [],
+        "pexels-18331178": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.001
+              ],
+              [
+                0.423,
+                0.001
+              ],
+              [
+                0.423,
+                0.495
+              ],
+              [
+                0.002,
+                0.495
+              ]
+            ]
+          }
+        ],
+        "pexels-6853903": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.002,
+                0.106
+              ],
+              [
+                0.982,
+                0.106
+              ],
+              [
+                0.982,
+                0.594
+              ],
+              [
+                0.002,
+                0.594
+              ]
+            ]
+          }
+        ],
+        "pexels-6865225": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.008,
+                0.366
+              ],
+              [
+                1.0,
+                0.366
+              ],
+              [
+                1.0,
+                0.992
+              ],
+              [
+                0.008,
+                0.992
+              ]
+            ]
+          }
+        ],
+        "pexels-8473397": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.002,
+                0.507
+              ],
+              [
+                0.998,
+                0.507
+              ],
+              [
+                0.998,
+                0.998
+              ],
+              [
+                0.002,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-6953362": [
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.009,
+                0.179
+              ],
+              [
+                0.996,
+                0.179
+              ],
+              [
+                0.996,
+                0.94
+              ],
+              [
+                0.009,
+                0.94
+              ]
+            ]
+          }
+        ],
+        "pexels-853747": [
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.412,
+                0.216
+              ],
+              [
+                0.998,
+                0.216
+              ],
+              [
+                0.998,
+                1.0
+              ],
+              [
+                0.412,
+                1.0
+              ]
+            ]
+          },
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.412,
+                0.217
+              ],
+              [
+                0.997,
+                0.217
+              ],
+              [
+                0.997,
+                0.985
+              ],
+              [
+                0.412,
+                0.985
+              ]
+            ]
+          }
+        ],
+        "pexels-8426776": [],
+        "pexels-5813758": [
+          {
+            "name": "chair top",
+            "kind": "surface",
+            "points": [
+              [
+                0.124,
+                0.61
+              ],
+              [
+                0.443,
+                0.61
+              ],
+              [
+                0.443,
+                0.747
+              ],
+              [
+                0.124,
+                0.747
+              ]
+            ]
+          },
+          {
+            "name": "sofa",
+            "kind": "furniture",
+            "points": [
+              [
+                0.099,
+                0.549
+              ],
+              [
+                0.924,
+                0.549
+              ],
+              [
+                0.924,
+                0.791
+              ],
+              [
+                0.099,
+                0.791
+              ]
+            ]
+          },
+          {
+            "name": "chair top 2",
+            "kind": "surface",
+            "points": [
+              [
+                0.773,
+                0.561
+              ],
+              [
+                0.909,
+                0.561
+              ],
+              [
+                0.909,
+                0.627
+              ],
+              [
+                0.773,
+                0.627
+              ]
+            ]
+          },
+          {
+            "name": "table top",
+            "kind": "surface",
+            "points": [
+              [
+                0.002,
+                0.675
+              ],
+              [
+                0.255,
+                0.675
+              ],
+              [
+                0.255,
+                0.781
+              ],
+              [
+                0.002,
+                0.781
+              ]
+            ]
+          }
+        ],
+        "pexels-4555394": [
+          {
+            "name": "stairs",
+            "kind": "danger",
+            "points": [
+              [
+                0.258,
+                0.061
+              ],
+              [
+                0.666,
+                0.061
+              ],
+              [
+                0.666,
+                0.998
+              ],
+              [
+                0.258,
+                0.998
+              ]
+            ]
+          }
+        ],
+        "pexels-5894835": []
+      }
+    },
     "yolo": {
-      "ms_per_frame": 16.8,
+      "ms_per_frame": 37.5,
       "totals": {
         "surface": {
           "alerts": 3,
@@ -307,311 +1380,6 @@
               [
                 0.117,
                 0.611
-              ]
-            ]
-          }
-        ],
-        "pexels-4555394": [
-          {
-            "name": "stairs",
-            "kind": "danger",
-            "points": [
-              [
-                0.258,
-                0.061
-              ],
-              [
-                0.666,
-                0.061
-              ],
-              [
-                0.666,
-                0.998
-              ],
-              [
-                0.258,
-                0.998
-              ]
-            ]
-          }
-        ],
-        "pexels-5894835": []
-      }
-    },
-    "rfdetr:nano": {
-      "ms_per_frame": 165.7,
-      "totals": {
-        "surface": {
-          "alerts": 2,
-          "correct": 2,
-          "truth": 6,
-          "caught": 3
-        },
-        "furniture": {
-          "alerts": 1,
-          "correct": 0,
-          "truth": 0,
-          "caught": 0
-        },
-        "danger": {
-          "alerts": 1,
-          "correct": 1,
-          "truth": 2,
-          "caught": 1
-        }
-      },
-      "alerts": {
-        "pexels-6869523": [],
-        "pexels-18331178": [],
-        "pexels-6853903": [
-          {
-            "t": 1.0,
-            "zone": "chair top",
-            "kind": "surface",
-            "subject": "pet"
-          }
-        ],
-        "pexels-6865225": [
-          {
-            "t": 1.0,
-            "zone": "chair top",
-            "kind": "surface",
-            "subject": "pet"
-          }
-        ],
-        "pexels-8473397": [],
-        "pexels-6953362": [
-          {
-            "t": 3.2,
-            "zone": "sofa",
-            "kind": "furniture",
-            "subject": "pet"
-          }
-        ],
-        "pexels-853747": [],
-        "pexels-8426776": [],
-        "pexels-5813758": [],
-        "pexels-4555394": [
-          {
-            "t": 6.2,
-            "zone": "stairs",
-            "kind": "danger",
-            "subject": "baby"
-          }
-        ],
-        "pexels-5894835": []
-      },
-      "zones": {
-        "pexels-6869523": [],
-        "pexels-18331178": [
-          {
-            "name": "stairs",
-            "kind": "danger",
-            "points": [
-              [
-                0.002,
-                0.001
-              ],
-              [
-                0.423,
-                0.001
-              ],
-              [
-                0.423,
-                0.495
-              ],
-              [
-                0.002,
-                0.495
-              ]
-            ]
-          }
-        ],
-        "pexels-6853903": [
-          {
-            "name": "chair top",
-            "kind": "surface",
-            "points": [
-              [
-                0.659,
-                0.016
-              ],
-              [
-                0.977,
-                0.362
-              ],
-              [
-                0.95,
-                0.58
-              ],
-              [
-                0.04,
-                0.58
-              ],
-              [
-                0.0,
-                0.028
-              ],
-              [
-                0.231,
-                0.0
-              ]
-            ]
-          }
-        ],
-        "pexels-6865225": [
-          {
-            "name": "chair top",
-            "kind": "surface",
-            "points": [
-              [
-                0.019,
-                0.379
-              ],
-              [
-                0.453,
-                0.372
-              ],
-              [
-                0.6,
-                0.403
-              ],
-              [
-                0.998,
-                0.728
-              ],
-              [
-                0.998,
-                0.984
-              ],
-              [
-                0.014,
-                0.979
-              ]
-            ]
-          }
-        ],
-        "pexels-8473397": [
-          {
-            "name": "sofa",
-            "kind": "furniture",
-            "points": [
-              [
-                0.0,
-                0.509
-              ],
-              [
-                0.998,
-                0.521
-              ],
-              [
-                0.998,
-                0.99
-              ],
-              [
-                0.0,
-                0.981
-              ]
-            ]
-          }
-        ],
-        "pexels-6953362": [
-          {
-            "name": "sofa",
-            "kind": "furniture",
-            "points": [
-              [
-                0.0,
-                0.082
-              ],
-              [
-                0.998,
-                0.125
-              ],
-              [
-                0.998,
-                0.987
-              ],
-              [
-                0.0,
-                0.981
-              ]
-            ]
-          }
-        ],
-        "pexels-853747": [
-          {
-            "name": "sofa",
-            "kind": "furniture",
-            "points": [
-              [
-                0.998,
-                0.236
-              ],
-              [
-                0.998,
-                0.981
-              ],
-              [
-                0.455,
-                0.981
-              ],
-              [
-                0.42,
-                0.314
-              ],
-              [
-                0.438,
-                0.244
-              ]
-            ]
-          }
-        ],
-        "pexels-8426776": [],
-        "pexels-5813758": [
-          {
-            "name": "chair top",
-            "kind": "surface",
-            "points": [
-              [
-                0.177,
-                0.613
-              ],
-              [
-                0.223,
-                0.609
-              ],
-              [
-                0.339,
-                0.619
-              ],
-              [
-                0.352,
-                0.626
-              ],
-              [
-                0.412,
-                0.737
-              ],
-              [
-                0.221,
-                0.737
-              ],
-              [
-                0.172,
-                0.696
-              ],
-              [
-                0.15,
-                0.656
-              ],
-              [
-                0.15,
-                0.642
-              ],
-              [
-                0.164,
-                0.62
               ]
             ]
           }

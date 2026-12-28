@@ -3,6 +3,13 @@
 # which phone browsers need before they share their camera.
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		# SAMEORIGIN, not DENY: the dashboard embeds go2rtc's player from /api/live
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy same-origin
+		-Server
+	}
 	handle /api/* {
 		reverse_proxy api:4000
 	}

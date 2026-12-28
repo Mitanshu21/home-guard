@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
 
   go2rtc:
-    image: alexxit/go2rtc:latest
+    image: alexxit/go2rtc:1.11.0
     volumes:
       - ./deploy/go2rtc.yaml:/config/go2rtc.yaml:ro
       - ./samples:/samples:ro
@@ -52,6 +52,7 @@ services:
       DETECTOR_CONFIRM_MODEL: ${DETECTOR_CONFIRM_MODEL:-}
       DETECTOR_OLLAMA_URL: ${DETECTOR_OLLAMA_URL:-http://host.docker.internal:11434}
       DETECTOR_BABY_MAX_HEIGHT: ${DETECTOR_BABY_MAX_HEIGHT:-0.45}
+      DETECTOR_BLUR_FACES: ${DETECTOR_BLUR_FACES:-false}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes: [media:/data/media]
     extra_hosts: ["host.docker.internal:host-gateway"]

@@ -1,6 +1,21 @@
 # home-guard
 
-**Live pet and baby safety monitoring for home cameras.** home-guard watches your camera feeds, understands where your sofa, table and stairs are, and pushes an alert with a snapshot to your phone the moment a pet or a toddler starts chewing furniture, climbs onto a table or chair, or goes somewhere dangerous.
+**Behaviour alerts for home cameras: a pet or toddler climbing furniture, chewing it, or entering a danger zone, detected on the device and delivered as signed events.** Generic person and pet detection floods people with notifications. home-guard watches *zones* (the sofa, the table top, the stairs) and alerts only when a subject does something there for long enough, with a snapshot and a clip.
+
+Built for teams that make cameras, NVRs or monitoring services and want this as a feature:
+
+| | |
+|---|---|
+| **Licence of the default build** | Models and runtime are Apache-2.0 / MIT (YOLOX or D-FINE on ONNX Runtime). No AGPL code; every component is listed in [THIRD_PARTY.md](THIRD_PARTY.md) |
+| **Runs on** | x86-64 and ARM64, natively or in the Docker image (both tested in CI). ONNX Runtime also picks up TensorRT, CUDA, OpenVINO or Core ML when installed (not tested here) |
+| **Speed** | 4 to 30 ms per frame on a 4-core x86 server CPU, 13 to 61 ms on a 4-core ARM one; 3 to 48 cameras at 5 fps per detector process. [Details](#speed) |
+| **Accuracy** | On 19 labelled stock clips with hand-drawn zones: climbing alerts 78% precision, 73% recall (11 events); danger zones 1 of 2 caught; chewing not yet usable (every chewing alert was false). Small sample, film-style footage: [Accuracy test](#accuracy-test) |
+| **Cameras in** | RTSP, RTMP, HTTP MJPEG (old phones with an IP camera app), a phone's browser; one connection per camera through go2rtc |
+| **Events out** | Versioned JSON event by [signed webhook](docs/events.md) (Standard Webhooks) or server-sent event stream; REST API with API keys and an [OpenAPI 3.1 spec](docs/openapi.yaml); ntfy and Telegram for consumers |
+| **Privacy** | Video stays on the box. Optional face blur before anything is stored or sent. Camera passwords encrypted at rest. [Threat model](docs/security.md) |
+| **Operations** | Docker Compose, PostgreSQL outbox with retries, Prometheus metrics, JSON logs, health checks; CI runs tests, image builds, the whole stack, and secret and dependency scans |
+
+**Not there yet:** accuracy is measured on 19 stock clips, not on footage from real wall-mounted cameras, and no clip shows real chewing. "Baby" is a size rule on the person class, not a trained baby detector. There is one account with no roles, no ONVIF discovery and no on-camera (SoC) build. A labelled set from real installs, and fine-tuning on it, is the next step that matters most.
 
 > **A baby alert is a helper, not a replacement for supervision.** It can miss things (see [Limits](#limits)). Never leave a baby unattended because this is running.
 
@@ -15,7 +30,7 @@
 </tr>
 </table>
 
-<sub>Real output of `homeguard-detector replay` with YOLO26n on two free Pexels videos, shortened and shrunk: <a href="https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/">ginger cat on a chair</a> and <a href="https://www.pexels.com/video/a-kid-running-upstairs-4555394/">kid running upstairs</a>, both under the <a href="https://www.pexels.com/license/">Pexels licence</a>. Zones are the ones in <a href="eval/clips.json">eval/clips.json</a>. Measured on 11 such clips: climbing alerts were right 4 times out of 5 and caught 5 of 6 real climbs; danger alerts were right 1 of 1 and caught 1 of 2. That sample is small; details in <a href="#accuracy-test">Accuracy test</a>.</sub>
+<sub>Real output of `homeguard-detector replay` with the default detector (D-FINE-N) on two free Pexels videos, shortened and shrunk: <a href="https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/">ginger cat on a chair</a> and <a href="https://www.pexels.com/video/a-kid-running-upstairs-4555394/">kid running upstairs</a>, both under the <a href="https://www.pexels.com/license/">Pexels licence</a>. Zones are the ones in <a href="eval/clips.json">eval/clips.json</a>. Measured on 19 such clips: climbing alerts were right 7 times out of 9 and caught 8 of 11 real climbs; danger alerts caught 1 of 2. That sample is small; details in <a href="#accuracy-test">Accuracy test</a>.</sub>
 
 ## What it detects
 
@@ -49,19 +64,19 @@ No free clip of a pet chewing furniture turned up, so chewing is shown on a draw
 ## How it works
 
 ```
-Tapo ──RTSP──▶ go2rtc ──restream──▶ detector (YOLO26n → zones → rules → optional vision check)
+Tapo ──RTSP──▶ go2rtc ──restream──▶ detector (ONNX detector → zones → rules → optional vision check)
                   │                        │ events + snapshots + clips
                   │                        ▼
- browser ◀── Caddy ◀── web (Next.js)   PostgreSQL ──NOTIFY──▶ api (Fastify) ──▶ ntfy / Telegram / webhook
+ browser ◀── Caddy ◀── web (Next.js)   PostgreSQL ──NOTIFY──▶ api (Fastify) ──▶ ntfy / Telegram / signed webhook / SSE
                   └──── /api ──────────────────────────────────┘ (auth, REST, live-video proxy)
 ```
 
-- **detector** (Python): one worker per camera, a shared YOLO26n or RF-DETR model, pluggable confirm model, PostgreSQL-driven config with hot reload, H.264 clips, Prometheus metrics, `/healthz`.
+- **detector** (Python): one worker per camera, a shared ONNX model (YOLOX or D-FINE, Apache 2.0) or optionally YOLO26n or RF-DETR, pluggable confirm model, PostgreSQL-driven config with hot reload, H.264 clips, Prometheus metrics, `/healthz`.
 - **api** (TypeScript, Fastify): session login, cameras, zones, events, channels, stats; transactional outbox for alerts with per-channel idempotency and exponential backoff; authenticated proxy to go2rtc for live video.
 - **web** (Next.js, Tailwind): overview, AI view, live video, automatic zones with keep/off and a click-to-draw editor, event timeline with clips, alert channel settings.
 - **go2rtc** keeps one connection per camera (Tapo allows only a few) and serves the browser player.
 
-Details: [architecture](docs/architecture.md) and decision records ([two-stage detection](docs/adr/0001-two-stage-detection.md), [PostgreSQL outbox](docs/adr/0002-postgres-outbox.md), [go2rtc](docs/adr/0003-go2rtc-live-view.md)).
+Details: [architecture](docs/architecture.md) and decision records ([two-stage detection](docs/adr/0001-two-stage-detection.md), [PostgreSQL outbox](docs/adr/0002-postgres-outbox.md), [go2rtc](docs/adr/0003-go2rtc-live-view.md), [ONNX detector](docs/adr/0004-permissive-onnx-detector.md)). Integration: [event schema](docs/events.md), [OpenAPI](docs/openapi.yaml). Security: [threat model](docs/security.md), [licences](THIRD_PARTY.md).
 
 ## Quick start (Docker)
 
@@ -109,18 +124,18 @@ A browser tab stops the camera when the phone locks or you switch apps, so for a
 
 ## Run the detector natively on a Mac (GPU)
 
-Docker on macOS cannot use the Apple GPU. For `mps`, keep everything else in Docker and run the detector on the Mac:
+Docker on macOS cannot use the Apple GPU or Neural Engine. To use them through ONNX Runtime's Core ML provider, keep everything else in Docker and run the detector on the Mac:
 
 ```bash
 docker compose up -d                      # without the detector: docker compose stop detector
 cd detector && python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[claude]"
 DATABASE_URL=postgres://homeguard:<POSTGRES_PASSWORD>@localhost:5432/homeguard \
-MEDIA_DIR=<path to the media volume> DETECTOR_DEVICE=mps DETECTOR_GO2RTC_RTSP=rtsp://localhost:8554 \
+MEDIA_DIR=<path to the media volume> DETECTOR_DEVICE=coreml DETECTOR_GO2RTC_RTSP=rtsp://localhost:8554 \
 homeguard-detector serve
 ```
 
-For this, publish `postgres` 5432 and `go2rtc` 8554 in a `docker-compose.override.yml` and bind the `media` volume to a host folder. Not tested on a Mac yet.
+For this, publish `postgres` 5432 and `go2rtc` 8554 in a `docker-compose.override.yml` and bind the `media` volume to a host folder. Not tested on a Mac yet; `homeguard-detector bench` shows whether Core ML is faster than the CPU there.
 
 ## Configuration
 
@@ -134,11 +149,14 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | `SITE_ADDRESS` | `:80` | Set to `https://<LAN IP>` to serve HTTPS on your network (needed for phone-browser cameras) |
 | `PUBLIC_URL` | - | Base URL used for "open event" links in alerts |
 | `COOKIE_SECURE` | false | Set `true` when served over HTTPS |
-| `DETECTOR_DETECTOR` | yolo | `yolo` (YOLO26n) or `rfdetr`. See [Choosing a detector](#choosing-a-detector) |
+| `DETECTOR_DETECTOR` | onnx | `onnx` (ONNX Runtime, Apache/MIT), `yolo` (Ultralytics, AGPL-3.0) or `rfdetr`. See [Choosing a detector](#choosing-a-detector) |
+| `DETECTOR_ONNX_MODEL` | dfine-n | `yolox-nano`, `yolox-tiny`, `yolox-s`, `dfine-n`, `dfine-s`, or a path to your own YOLOX- or D-FINE-format `.onnx` |
+| `DETECTOR_EXTRAS` | claude | Python extras baked into the detector image: add `yolo`, `rfdetr` or `autozones` (stairs and stoves) to install PyTorch and those options |
 | `DETECTOR_RFDETR_SIZE` | nano | `nano`, `small`, `medium` or `large`, the RF-DETR sizes under Apache 2.0 |
 | `DETECTOR_AUTO_ZONES` | true | Find zones on a camera that has none, and re-scan every `DETECTOR_RESCAN_HOURS` (24) |
-| `DETECTOR_AUTO_DANGER` | true | Also look for stairs and stoves with Grounding DINO (downloads about 700 MB from Hugging Face on the first scan) |
-| `DETECTOR_DEVICE` | cpu | `cpu`, `mps` (Apple Silicon, native only) or `cuda` |
+| `DETECTOR_AUTO_DANGER` | true | Also look for stairs and stoves with Grounding DINO; needs the `autozones` extra and downloads about 700 MB from Hugging Face on the first scan. Skipped with a warning without it |
+| `DETECTOR_DEVICE` | cpu | ONNX: `cpu`, `cuda`, `tensorrt`, `openvino`, `coreml`; empty picks the fastest installed. PyTorch options: `cpu`, `cuda`, `mps` |
+| `DETECTOR_BLUR_FACES` | false | Pixelate faces before anything is stored, shown or sent ([security](docs/security.md)) |
 | `DETECTOR_CONFIRM_PROVIDER` | none | `none`, `ollama` or `claude` |
 | `DETECTOR_CONFIRM_MODEL` | - | Ollama: `moondream` (default) or `qwen3-vl`. Claude: `claude-haiku-5-5` (default) or `claude-opus-5-6` |
 | `DETECTOR_BABY_MAX_HEIGHT` | 0.45 | A person box shorter than this fraction of the frame counts as a baby |
@@ -148,15 +166,35 @@ Per-zone settings (subjects, wait time, overlap, motion threshold, cooldown) liv
 
 ### Choosing a detector
 
-| Detector | Licence | Speed on a CPU (measured) | Alerts on the test set |
-|---|---|---|---|
-| YOLO26n (default) | AGPL-3.0 | 27 ms per frame | same as the others |
-| RF-DETR Nano | Apache 2.0 | 148 ms per frame | same |
-| RF-DETR Small | Apache 2.0 | 260 ms per frame | same |
+All options detect the same COCO classes (people, cats, dogs, furniture); the zone rules are the same for each.
 
-YOLO26n stays the default: on the [accuracy test](#accuracy-test) all three raised exactly the same alerts, and YOLO26n was 5 to 10 times faster. Pick RF-DETR when the licence matters. Ultralytics YOLO is AGPL-3.0, so a closed commercial product that ships it or runs it as a service needs an Ultralytics Enterprise licence; RF-DETR Nano to Large are Apache 2.0 (the larger sizes are under a different licence and aren't offered here). For a closed product, also remove `ultralytics` from `detector/pyproject.toml` and the Dockerfile, since switching the setting alone still ships it. RF-DETR downloads its weights from Roboflow on first start.
+| Detector | Licence | COCO AP (published) | Climbs caught, 19-clip test | ms per frame, x86 / ARM |
+|---|---|---|---|---|
+| **D-FINE-N** (`dfine-n`, default) | Apache-2.0 | 42.8 | 8 of 11 | 30 / 61 |
+| YOLOX-tiny (`yolox-tiny`) | Apache-2.0 | 32.8 | 7 of 11 | 15 / 44 |
+| YOLOX-nano (`yolox-nano`) | Apache-2.0 | 25.8 | 7 of 11 | 4 / 13 |
+| D-FINE-S (`dfine-s`) | Apache-2.0 | 48.5 | 8 of 11 | 72 / 170 |
+| YOLO26n (`DETECTOR_DETECTOR=yolo`, opt-in) | **AGPL-3.0** | 40.9 | 8 of 11 | 15 / 68 |
 
-Automatic zones follow the same choice: YOLO26m-seg (AGPL-3.0) with `yolo`, RF-DETR Seg (Apache 2.0) with `rfdetr`. Stairs and stoves come from [Grounding DINO](https://huggingface.co/IDEA-Research/grounding-dino-tiny) through Hugging Face transformers, both Apache 2.0.
+D-FINE-N is the default because it caught as many real climbs as YOLO26n without the AGPL licence and is faster than it on ARM. The difference to YOLOX is one clip, so on a slow box YOLOX-nano is a fair trade: it is 8 times faster on x86 and serves about 48 cameras at 5 fps per 4-core process. Automatic zones use YOLOX-tiny for furniture whatever the live detector, because D-FINE found more false chairs and sofas in the test (`DETECTOR_AUTO_ZONES_ONNX_MODEL`).
+
+Your own model: any YOLOX- or D-FINE-format `.onnx` file loads by path in `DETECTOR_ONNX_MODEL`, so a model fine-tuned on your footage drops in without code changes. D-FINE files come from [the export workflow](.github/workflows/export.yml); YOLOX from its GitHub release. Every download is checked against a pinned SHA-256, and the Docker image ships them pre-loaded.
+
+Ultralytics YOLO (AGPL-3.0) and RF-DETR (Apache-2.0, weights from Roboflow) remain available as opt-in extras for comparison (`DETECTOR_EXTRAS=claude,yolo,rfdetr`); a closed product needs an Ultralytics Enterprise licence for the first. Stairs and stoves for automatic danger zones come from [Grounding DINO](https://huggingface.co/IDEA-Research/grounding-dino-tiny) (Apache-2.0) with the `autozones` extra.
+
+### Speed
+
+`homeguard-detector bench` on GitHub's standard 4-core runners, Dec 28, 2026, CPU only, 640×360 frames from the demo clip. Cameras per process counts how many 5 fps cameras one detector process keeps up with at its 95th-percentile latency. The [bench workflow](.github/workflows/bench.yml) reruns it on every detector change.
+
+| Detector | x86 (AMD EPYC 9V45): ms median / p95 | cameras | ARM (Neoverse-V3): ms median / p95 | cameras |
+|---|---|---|---|---|
+| D-FINE-N | 29.6 / 30.1 | 6 | 60.7 / 63.9 | 3 |
+| YOLOX-tiny | 14.8 / 14.9 | 13 | 44.5 / 47.4 | 4 |
+| YOLOX-nano | 3.9 / 4.1 | 48 | 13.2 / 14.3 | 13 |
+| D-FINE-S | 71.5 / 72.5 | 2 | 169.7 / 175.7 | 1 |
+| YOLO26n (PyTorch) | 15.3 / 16.0 | 12 | 68.0 / 71.6 | 2 |
+
+Inside the default Docker image the numbers match within a few percent; the image is 1.6 GB on x86 and 1.0 GB on ARM, most of it Debian's FFmpeg. Not measured yet: GPUs, Jetson, Raspberry Pi, Hailo or other NPUs, and more than one process per machine. ARM here is a server core; a Raspberry Pi 5 will be several times slower.
 
 ### Confirm models
 
@@ -208,48 +246,50 @@ CI (GitHub Actions) runs Biome, ruff, mypy, pytest, the API tests against Postgr
 
 ## Accuracy test
 
-`homeguard-detector eval` runs the real pipeline on labelled clips and reports, per alert type, precision (the share of alerts that were right) and recall (the share of real events that raised an alert). The clips are [free Pexels videos](https://www.pexels.com/license/); [`eval/clips.json`](eval/clips.json) lists each one's source page, licence, zones, the labelled spans and why three were left out. Clips are downloaded at test time, never committed. Run it from the Actions tab (workflow "eval"); results land on the `eval-results` branch. Locally: `python eval/fetch.py`, then `homeguard-detector eval eval/clips.json --clips eval/.cache --detectors yolo,rfdetr:nano`.
+`homeguard-detector eval` runs the real pipeline on labelled clips and reports, per alert type, precision (the share of alerts that were right), recall (the share of real events that raised an alert) and false alarms per hour of footage. The clips are [free Pexels videos](https://www.pexels.com/license/); [`eval/clips.json`](eval/clips.json) lists each one's source page, zones, labelled spans, and why 14 candidates were left out. Clips are downloaded at test time, never committed. Run it from the Actions tab (workflow "eval"); results land on the `eval-results` branch. Locally: `python eval/fetch.py`, then `homeguard-detector eval eval/clips.json --clips eval/.cache --detectors onnx:dfine-n,onnx:yolox-tiny`.
 
-Real results, Dec 27, 2026, GitHub's standard Linux runner, CPU only, 11 labelled clips at 5 fps, YOLO26n. RF-DETR Nano gave the same alerts with hand-drawn zones and one false climbing alert fewer with automatic zones.
+Real results, Dec 28, 2026, GitHub's standard Linux runner, 19 labelled clips (4.8 minutes) at 5 fps, hand-drawn zones, D-FINE-N:
 
-| Alert | Hand-drawn zones: precision | recall | Automatic zones: precision | recall |
-|---|---|---|---|---|
-| Climbing | 80% (4 of 5) | 83% (5 of 6) | 67% (2 of 3) | 50% (3 of 6) |
-| Danger zone | 100% (1 of 1) | 50% (1 of 2) | 100% (1 of 1) | 50% (1 of 2) |
-| Chewing | 0% (0 of 2) | not measured | 0% (0 of 1) | not measured |
+| Alert | Precision | Recall | Labelled events |
+|---|---|---|---|
+| Climbing (cats on tables, chairs, shelves, a piano; a baby on a ramp) | 78% (7 of 9) | 73% (8 of 11) | 11 in 9 clips |
+| Danger zone (a toddler on stairs, twice) | 50% (1 of 2) | 50% (1 of 2) | 2 |
+| Chewing | 0% (0 of 4) | not measured | none: no clip shows real chewing |
 
-Climbing has 6 labelled spans in 6 clips, danger 2; no clip shows real chewing, 3 show dogs resting on furniture. With automatic zones, alerts count as right when their type matches the labelled span.
+All alerts together: 7 false alarms in 4.8 minutes. Eight of the clips are negatives, mostly chosen because they tend to cause false alarms (pets resting on sofas, a kitten being stroked, babies on a bed, on the floor and beside a table), so this is a stress test, not a rate for a quiet living room. The other detectors are compared in [Choosing a detector](#choosing-a-detector); with hand-drawn zones they differ by at most one clip.
 
 What the misses and false alarms were:
-- **Both setups:** a toddler on stairs and a baby on a climbing ramp, filmed close up, were missed. Most likely they fill more than 45% of the frame height, so the size rule reads them as adults (not checked box by box). A camera mounted high, as in a home, keeps babies small.
-- **Hand-drawn zones only:** one climbing false alarm on a sofa where children sit, most likely a seated child counted as a baby.
-- **Automatic zones only:** two cats on tables were missed because the scan didn't recognise the tables in close, film-style shots, and a dog lying on an armchair counted as climbing on a chair.
-- **Chewing:** every false alarm is a dog resting on a couch or sofa while its head, a hand or the camera moved. The motion check can't tell chewing from other movement; this is what the confirm model is for.
-- **Stairs:** the first automatic run labelled chairs and sofas as stairs in 6 clips. I then dropped any stairs find that overlaps furniture and raised the threshold. That removed all but one false stairs zone (on an outdoor table, where no alert fired), but it also lost the real stairs in one of the two stairs clips. These changes were tuned on these same clips, so the automatic numbers are likely better than on new footage.
+- **Chewing is the weak rule.** All four chewing alerts were pets lying on a sofa while their head, a hand or the camera moved. The rule is "overlaps furniture and moves for 3 s", and that can't tell chewing from fidgeting. A confirm model is the intended filter, and its accuracy isn't measured yet; a trained action model would be the real fix. No freely licensed clip of a pet chewing furniture turned up, so recall is unknown.
+- **"Baby" is a size rule.** Close-up toddlers taller than 45% of the frame count as adults and are missed (a baby on a climbing ramp, a toddler on stairs until near the top). In one clip the detector called a crouching toddler a pet. A wall camera keeps children smaller in the frame, which suits the rule better, but that is not measured.
+- **Other climbing misses:** a cat on a bookshelf in a close shot whose feet leave the frame, and a cat leaving a piano top within the 1 s wait.
+- **Other false alarms:** a baby crawling past a sofa read as climbing it, and D-FINE once called a cat on a table a person.
 
-This sample is far too small for firm numbers: one clip more or less moves a figure by 12 to 50 points. The clips are stock footage framed like films, not like a wall camera, and none shows real chewing, because no freely licensed clip of a pet chewing furniture turned up. The test measures the whole rule pipeline more than the detector, so it can't yet separate the detectors.
+With **automatic zones** instead of drawn ones, the same clips give climbing precision 36% (4 of 11), recall 55% (6 of 11) and 16 false alarms. Most of the extra false alarms come from close shots where a sofa was found as a chair, so a pet resting on it read as climbing. Automatic zones are a starting point to review (each is marked *auto* with Keep and Off), not a replacement for checking them.
+
+This is still a small sample: one clip more or less moves a figure by 10 to 50 points. The clips are stock footage framed like films, not like a wall camera. The next useful step is footage from real installs, labelled the same way.
 
 ## What was tested
 
-Real, measured in a Linux cloud machine (Intel Xeon 2.3 GHz, 4 threads, CPU only) on Dec 27, 2026:
+Real, measured on Dec 27 and 28, 2026, in a Linux cloud machine (Intel Xeon 2.3 GHz, 4 threads, CPU only) and in GitHub Actions:
 
 | Test | Result |
 |---|---|
-| Detector unit tests (rules, zones, motion gate, cooldown, grace, per-zone settings, subject mapping, RF-DETR output mapping, automatic zone shapes and naming, eval scoring, overlay, H.264 clip round trip, decrypting what the API encrypted) | 24 pass; ruff and mypy clean |
-| API tests against real PostgreSQL 16 (auth, camera URLs encrypted at rest and masked, tamper and wrong-key rejection, encrypting old plain-text rows, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up, phone frame relay and its sign-in checks, camera status, refusing a phone app's web page as the address, automatic zones kept apart from the user's, re-scan requests, partial updates that keep other settings) | 25 pass; type check clean |
+| Detector unit tests (rules, zones, motion gate, cooldown, grace, per-zone settings, subject mapping, RF-DETR output mapping, D-FINE and YOLOX finding the demo dog, model SHA-256 checks, execution-provider choice, face blur, benchmark, automatic zone shapes and naming, eval scoring, overlay, H.264 clip round trip, decrypting what the API encrypted) | 31 pass; ruff and mypy clean |
+| API tests against real PostgreSQL 16 (auth, camera URLs encrypted at rest and masked, tamper and wrong-key rejection, encrypting old plain-text rows, zone validation, config revision, cursor paging, media auth and path traversal, stats, channel secrets, notifier delivery, retry only the failed channel, backoff, give-up, recovery, severity routing, LISTEN/NOTIFY wake-up, phone frame relay and its sign-in checks, camera status, refusing a phone app's web page as the address, automatic zones kept apart from the user's, re-scan requests, partial updates that keep other settings, API keys, the versioned event and its Standard Webhooks signature, the live event stream with replay, every route documented in the OpenAPI spec) | 29 pass; type check clean |
 | Dashboard | Next.js production build passes; screenshots above from the running stack |
 | Full stack in Docker Compose (PostgreSQL, go2rtc, API, web, Caddy) with the detector running natively against it, demo camera through go2rtc | Climbing, danger and chewing alerts all fired; alerts with JPEG snapshots reached a local stand-in ntfy server as urgent pushes with a link; clips attached; media and live video refused without login |
 | Live video through the authenticated proxy | go2rtc's MSE stream delivered 131 KB of video in 6 s over the websocket |
 | Replay of the 17 s demo clip | Climbing alert at 3.6 s (the dog lands on the table at 2.6 s; wait 1 s), danger alert at 7.2 s, chewing alert at 13.2 s; no alert while the dog only walks past |
-| YOLO26n speed at 640×360 | 19.6 ms per frame on that CPU |
+| Detector speed, x86 and ARM, natively and in the Docker image | See [Speed](#speed) |
+| Face blur on two public test photos (OpenCV samples) | 4 faces found and pixelated; none found again afterwards. Small faces in a crowd behind were missed |
 | RF-DETR Nano and Small | Ran only on GitHub's runner, where Roboflow's weight download works (blocked on the test machine): see [Accuracy test](#accuracy-test) |
 | Phone-browser camera path, with a script standing in for the phone (it sends the demo clip as JPEG frames over the same websocket and session cookie) | Frames reached go2rtc as H.264, the detector raised chewing, climbing and danger events with clips, live video played through the proxy; sign-in required to publish |
 | Automatic zones, run natively against PostgreSQL with a looping clip of a cat on a chair | The detector scanned the first frame, added a chair climbing strip marked auto, restarted the camera with it and recorded a climbing event; a second scan replaced only enabled auto zones and kept a zone the user kept and one they switched off |
 | Camera address types | RTSP and RTMP pass through; HTTP (MJPEG), files and phone-browser cameras are converted to H.264 (unit tests) |
 
-The first GitHub Actions run passed every job, including all three Docker image builds.
+CI runs on every push: lint, the tests above, the Next.js build, an OpenAPI check, gitleaks over the whole history, npm audit and pip-audit, and the whole stack started with `docker compose up --wait` using the real images, the detector included.
 
-Not tested: a real phone (the browser page's camera access, HTTPS certificate trust and screen wake lock, and the IP Webcam and IP Camera Lite apps), running the detector as a container (its image builds in CI, but the test machine's network blocked the Debian package mirror, so the detector ran natively against the Docker stack), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers (so Haiku 5.5's accuracy on the check is unknown), more than one camera at once, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
+Not tested: a real phone (the browser page's camera access, HTTPS certificate trust and screen wake lock, and the IP Webcam and IP Camera Lite apps), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers (so Haiku 5.5's accuracy on the check is unknown), more than one camera at once, GPUs, NPUs or a Raspberry Pi, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
 
 ## Limits
 
@@ -261,11 +301,12 @@ Not tested: a real phone (the browser page's camera access, HTTPS certificate tr
 ## Project layout
 
 ```
-detector/   Python service: camera workers, YOLO, rules, clips, metrics (homeguard/)
+detector/   Python service: camera workers, ONNX models, rules, clips, privacy, metrics (homeguard/)
 api/        Fastify API: routes, auth, notifier, go2rtc sync (src/), tests (test/)
 web/        Next.js dashboard (app/, components/)
 db/         SQL migrations and the demo seed
 deploy/     Caddyfile, go2rtc.yaml
-docs/       architecture, ADRs, demo media
+docs/       architecture, ADRs, event schema, OpenAPI, threat model, demo media
+eval/       labelled clip list, download and GIF scripts
 samples/    synthetic demo clip
 ```

@@ -70,7 +70,8 @@ jobs:
       - name: Start the whole stack and wait until every service is healthy
         run: |
           sed -e "s|^SECRETS_KEY=.*|SECRETS_KEY=$(openssl rand -base64 32)|" \
-              -e "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" .env.example > .env
+              -e "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" \
+              -e "s|^HTTPS_PORT=.*|HTTPS_PORT=8443|" .env.example > .env  # the runner may already use 443
           docker compose up -d --build --wait --wait-timeout 300
           docker compose ps
       - if: failure()

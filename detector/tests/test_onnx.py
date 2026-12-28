@@ -14,7 +14,7 @@ def test_requested_provider_falls_back_to_cpu_and_auto_picks_the_fastest_install
     assert onnx.providers("tensorrt", []) == ["TensorrtExecutionProvider", "CPUExecutionProvider"]
     assert onnx.providers("cpu", []) == ["CPUExecutionProvider"]
     installed = ["CPUExecutionProvider", "CoreMLExecutionProvider", "CUDAExecutionProvider"]
-    assert onnx.providers(None, installed) == ["CUDAExecutionProvider", "CoreMLExecutionProvider", "CPUExecutionProvider"]
+    assert onnx.providers(None, installed) == installed[2:] + installed[1:2] + installed[:1]
 
 
 def test_weights_are_verified_before_use(tmp_path, monkeypatch):

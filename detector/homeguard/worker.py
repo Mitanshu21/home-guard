@@ -21,6 +21,7 @@ from .settings import Settings
 from .store import CameraConfig, Store
 
 log = logging.getLogger(__name__)
+SCAN_WAIT_S = 60.0  # how long a zone scan waits for a frame with no pet or person in it
 
 
 @dataclass
@@ -59,7 +60,7 @@ class CameraWorker(threading.Thread):
         history: deque[np.ndarray] = deque(maxlen=max(1, int(self.s.clip_pre_s * self.cam.fps)))
         raw: deque[np.ndarray] = deque(maxlen=3)
         clips: list[_Clip] = []
-        next_preview, scan_due = 0.0, self._scan_due()
+        next_preview, scan_due, scan_by = 0.0, self._scan_due(), None
         log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
         for t, frame in camera.frames(self.source(), self.cam.fps, live=True, stop=self.stop):
             self.last_frame = time.time()
@@ -67,10 +68,13 @@ class CameraWorker(threading.Thread):
                 frame = self.blur(frame)
             FRAMES.labels(self.cam.name).inc()
             LAST_FRAME.labels(self.cam.name).set(self.last_frame)
-            if scan_due:  # once per start: the new zones restart this worker through the config revision
+            step = pipe.step(t, frame)
+            # Once per start, on an empty room: a pet or child in view would be found as furniture. After
+            # SCAN_WAIT_S scan anyway. The new zones restart this worker through the config revision.
+            scan_by = scan_by if scan_by is not None else t + SCAN_WAIT_S  # t is a clock, not time since start
+            if scan_due and (not step.detections or t >= scan_by):
                 scan_due = False
                 self.pool.submit(self._scan, frame)
-            step = pipe.step(t, frame)
             raw.append(frame)
             history.append(step.view)
             for clip in clips:

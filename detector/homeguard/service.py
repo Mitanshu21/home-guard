@@ -32,7 +32,8 @@ def serve(s: Settings) -> None:
         return {"ok": not stale and not stopping.is_set(), "cameras": len(workers), "stale": stale}
 
     observability.serve(s.metrics_port, health)
-    log.info("detector ready", extra={"detector": s.detector, "model": s.model, "confirm": s.confirm_provider})
+    model = {"onnx": s.onnx_model, "yolo": s.model, "rfdetr": s.rfdetr_size}[s.detector]
+    log.info("detector ready", extra={"detector": s.detector, "model": model, "confirm": s.confirm_provider})
     revision = -1
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix="io") as pool:
         while not stopping.is_set():

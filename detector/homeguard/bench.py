@@ -49,11 +49,12 @@ def run(video: str, specs: list[str], base: Settings, frames: int, size: tuple[i
             start = time.perf_counter()
             detector(clip[i % len(clip)])
             ms.append(1000 * (time.perf_counter() - start))
-        p50, p95 = float(np.percentile(ms, 50)), float(np.percentile(ms, 95))
+        # Round first, so the cameras column follows from the p95 shown beside it.
+        p50, p95 = round(float(np.percentile(ms, 50)), 1), round(float(np.percentile(ms, 95)), 1)
         report["detectors"][spec] = {
             "providers": getattr(detector, "providers", ["pytorch"]),
-            "ms_p50": round(p50, 1),
-            "ms_p95": round(p95, 1),
+            "ms_p50": p50,
+            "ms_p95": p95,
             "frames_per_s": round(1000 / p50, 1),
             "cameras": int(1000 / p95 // fps),  # cameras at `fps` that one process serves with p95 headroom
         }

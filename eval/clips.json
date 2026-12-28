@@ -474,9 +474,39 @@
       "source": "https://www.pexels.com/video/a-cat-jumping-on-the-book-shelves-6853194/",
       "download": "https://www.pexels.com/download/video/6853194/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "shelf",
+          "kind": "surface",
+          "points": [
+            [
+              0.05,
+              0.7
+            ],
+            [
+              0.9,
+              0.7
+            ],
+            [
+              0.9,
+              0.95
+            ],
+            [
+              0.05,
+              0.95
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "shelf",
+          "subject": "pet",
+          "from": 0,
+          "to": 4.5
+        }
+      ],
+      "note": "The cat jumps onto a bookshelf, walks along it and leaves. Close shot."
     },
     {
       "id": "pexels-6853178",
@@ -484,9 +514,39 @@
       "source": "https://www.pexels.com/video/a-cat-jumping-on-the-book-shelves-6853178/",
       "download": "https://www.pexels.com/download/video/6853178/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "middle shelf",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              1,
+              0.7
+            ],
+            [
+              0,
+              0.7
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "middle shelf",
+          "subject": "pet",
+          "from": 1,
+          "to": 30
+        }
+      ],
+      "note": "The cat jumps onto the middle shelf and stays there. The camera drifts a little at 8 s."
     },
     {
       "id": "pexels-6853186",
@@ -494,9 +554,39 @@
       "source": "https://www.pexels.com/video/a-cat-jumping-up-the-book-shelves-6853186/",
       "download": "https://www.pexels.com/download/video/6853186/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "shelf",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.55
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              1,
+              0.72
+            ],
+            [
+              0,
+              0.72
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "shelf",
+          "subject": "pet",
+          "from": 0.5,
+          "to": 5
+        }
+      ],
+      "note": "The cat jumps from a chair onto a bookshelf."
     },
     {
       "id": "pexels-6853400",
@@ -504,9 +594,67 @@
       "source": "https://www.pexels.com/video/a-cat-jumping-down-from-the-piano-6853400/",
       "download": "https://www.pexels.com/download/video/6853400/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "piano top",
+          "kind": "surface",
+          "points": [
+            [
+              0.5,
+              0.15
+            ],
+            [
+              1,
+              0.15
+            ],
+            [
+              1,
+              0.32
+            ],
+            [
+              0.5,
+              0.32
+            ]
+          ]
+        },
+        {
+          "name": "piano keys",
+          "kind": "surface",
+          "points": [
+            [
+              0.45,
+              0.42
+            ],
+            [
+              1,
+              0.42
+            ],
+            [
+              1,
+              0.6
+            ],
+            [
+              0.45,
+              0.6
+            ]
+          ]
+        }
+      ],
+      "truth": [
+        {
+          "zone": "piano top",
+          "subject": "pet",
+          "from": 0,
+          "to": 1.8
+        },
+        {
+          "zone": "piano keys",
+          "subject": "pet",
+          "from": 1.5,
+          "to": 2.8
+        }
+      ],
+      "note": "The cat walks off the top of a piano, over the keys and down to the floor."
     },
     {
       "id": "pexels-7691993",
@@ -516,7 +664,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: a cat shelter outdoors, not a room."
     },
     {
       "id": "pexels-8362664",
@@ -526,7 +674,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: a top-down shot that does not show whether the cat is on the table."
     },
     {
       "id": "pexels-3693815",
@@ -536,7 +684,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: a cat on a fence outdoors."
     },
     {
       "id": "pexels-6000759",
@@ -544,9 +692,32 @@
       "source": "https://www.pexels.com/video/video-of-a-cat-6000759/",
       "download": "https://www.pexels.com/download/video/6000759/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "sofa",
+          "kind": "furniture",
+          "points": [
+            [
+              0,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "Negative: a cat lies on a sofa and only turns its head. Any chewing alert is false."
     },
     {
       "id": "pexels-20539269",
@@ -556,7 +727,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: a kitten climbing a post outdoors."
     },
     {
       "id": "pexels-7516668",
@@ -564,9 +735,32 @@
       "source": "https://www.pexels.com/video/a-person-caressing-the-kitten-while-sitting-on-the-couch-7516668/",
       "download": "https://www.pexels.com/download/video/7516668/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "sofa",
+          "kind": "furniture",
+          "points": [
+            [
+              0,
+              0.45
+            ],
+            [
+              1,
+              0.45
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "Negative: a person strokes a kitten lying on a couch. Any chewing alert is false."
     },
     {
       "id": "pexels-4040200",
@@ -576,7 +770,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: 4 s of a child's back filling the frame."
     },
     {
       "id": "pexels-4158915",
@@ -584,9 +778,32 @@
       "source": "https://www.pexels.com/video/mother-sitting-her-child-at-the-table-4158915/",
       "download": "https://www.pexels.com/download/video/4158915/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "table",
+          "kind": "surface",
+          "points": [
+            [
+              0,
+              0.68
+            ],
+            [
+              0.55,
+              0.68
+            ],
+            [
+              0.55,
+              0.8
+            ],
+            [
+              0,
+              0.8
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "Negative: a mother sits her baby in a high chair beside a table. Nobody climbs."
     },
     {
       "id": "pexels-8160987",
@@ -596,7 +813,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: party table close-ups with cuts."
     },
     {
       "id": "pexels-7117559",
@@ -606,7 +823,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: hand-held camera, and children standing on a sofa match no alert type."
     },
     {
       "id": "pexels-7117557",
@@ -616,7 +833,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: cuts between scenes, mostly legs."
     },
     {
       "id": "pexels-4669017",
@@ -624,9 +841,32 @@
       "source": "https://www.pexels.com/video/a-happy-and-funny-baby-on-bed-4669017/",
       "download": "https://www.pexels.com/download/video/4669017/",
       "licence": "Pexels licence",
-      "zones": [],
-      "truth": null,
-      "note": "Not labelled yet."
+      "zones": [
+        {
+          "name": "bed",
+          "kind": "furniture",
+          "points": [
+            [
+              0,
+              0.4
+            ],
+            [
+              1,
+              0.4
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "truth": [],
+      "note": "Negative: a baby crawls and plays on a bed. A baby moving on a bed is not chewing, so any chewing alert is false."
     },
     {
       "id": "pexels-9477454",
@@ -636,7 +876,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: mostly a curtain, the children are hardly visible."
     },
     {
       "id": "pexels-7218706",
@@ -646,7 +886,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: only a baby's feet, nothing to draw a zone on."
     },
     {
       "id": "pexels-7953976",
@@ -656,7 +896,7 @@
       "licence": "Pexels licence",
       "zones": [],
       "truth": null,
-      "note": "Not labelled yet."
+      "note": "Left out: only a baby's feet, nothing to draw a zone on."
     }
   ]
 }

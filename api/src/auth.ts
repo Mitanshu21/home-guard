@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { jwtVerify, SignJWT } from "jose";
@@ -6,10 +7,17 @@ import type { Sql } from "./db.js";
 export const COOKIE = "hg_session";
 const TTL_S = 7 * 24 * 3600;
 
+export const KEY_PREFIX = "hg_";
+export const keyHash = (key: string) => createHash("sha256").update(key).digest("hex");
+export const newKey = () => `${KEY_PREFIX}${randomBytes(24).toString("base64url")}`;
+
 export class Auth {
   private key: Uint8Array;
 
-  constructor(secret: string) {
+  constructor(
+    secret: string,
+    private sql?: Sql,
+  ) {
     this.key = new TextEncoder().encode(secret);
   }
 
@@ -32,12 +40,24 @@ export class Auth {
     }
   }
 
-  /** onRequest hook: everything under /api needs a session except login. */
+  /** The user behind an API key, marking it used at most once a minute. */
+  async verifyKey(key: string): Promise<{ id: string; email: string } | null> {
+    if (!this.sql || !key.startsWith(KEY_PREFIX)) return null;
+    const [row] = await this.sql<{ id: string; email: string; key_id: string; stale: boolean }[]>`
+      select u.id, u.email, k.id as key_id, coalesce(k.last_used_at < now() - interval '1 minute', true) as stale
+      from api_keys k join users u on u.id = k.user_id where k.hash = ${keyHash(key)}`;
+    if (!row) return null;
+    if (row.stale) await this.sql`update api_keys set last_used_at = now() where id = ${row.key_id}`;
+    return { id: row.id, email: row.email };
+  }
+
+  /** onRequest hook: everything under /api needs a session cookie or an API key, except login. */
   guard = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.url.startsWith("/api/") || req.url.startsWith("/api/auth/login")) return;
-    const user = await this.verify(req.cookies[COOKIE]);
+    const bearer = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];
+    const user = bearer ? await this.verifyKey(bearer) : await this.verify(req.cookies[COOKIE]);
     if (!user) return reply.code(401).send({ error: "unauthorized" });
-    req.user = user;
+    req.user = { ...user, via: bearer ? "key" : "session" };
   };
 
   static readonly ttl = TTL_S;
@@ -56,6 +76,6 @@ export async function seedAdmin(sql: Sql, email: string, password: string): Prom
 
 declare module "fastify" {
   interface FastifyRequest {
-    user?: { id: string; email: string };
+    user?: { id: string; email: string; via: "session" | "key" };
   }
 }

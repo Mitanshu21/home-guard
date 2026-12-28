@@ -153,3 +153,23 @@ describe("channels", () => {
     expect(channel.config).toEqual({ bot_token: "***", chat_id: "42" });
   });
 });
+
+describe("api keys", () => {
+  it("lets a machine client use a key, shows it once, stores only a hash, and stops it on delete", async () => {
+    const res = await api("POST", "/api/keys", { name: "NVR" });
+    expect(res.statusCode).toBe(201);
+    const { id, key, prefix } = res.json();
+    expect(key).toMatch(/^hg_/);
+    expect(key.startsWith(prefix)).toBe(true);
+    const bearer = { authorization: `Bearer ${key}` };
+    expect((await app.inject({ url: "/api/events", headers: bearer })).statusCode).toBe(200);
+    expect((await app.inject({ url: "/api/events", headers: { authorization: "Bearer hg_wrong" } })).statusCode).toBe(401);
+    const [row] = await sql<{ hash: string; last_used_at: Date | null }[]>`select hash, last_used_at from api_keys`;
+    expect(row?.hash).not.toContain(key.slice(3));
+    expect(row?.last_used_at).not.toBeNull();
+    expect((await api("GET", "/api/keys")).json()[0]).not.toHaveProperty("key");
+    expect((await app.inject({ method: "POST", url: "/api/keys", payload: { name: "x" }, headers: bearer })).statusCode).toBe(403);
+    expect((await api("DELETE", `/api/keys/${id}`)).statusCode).toBe(204);
+    expect((await app.inject({ url: "/api/events", headers: bearer })).statusCode).toBe(401);
+  });
+});

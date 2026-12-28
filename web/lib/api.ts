@@ -57,6 +57,14 @@ export interface Channel {
   min_severity: "warning" | "critical";
   enabled: boolean;
 }
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  key?: string;
+}
 export interface Stats {
   alerts_24h: number;
   critical_24h: number;

@@ -13,6 +13,7 @@ import authRoutes from "./routes/auth.js";
 import cameraRoutes from "./routes/cameras.js";
 import channelRoutes from "./routes/channels.js";
 import eventRoutes from "./routes/events.js";
+import keyRoutes from "./routes/keys.js";
 import { SecretBox } from "./secrets.js";
 
 export interface Deps {
@@ -29,7 +30,7 @@ export async function buildApp(sql: Sql, config: Config, logger: boolean | objec
   const deps: Deps = {
     sql,
     config,
-    auth: new Auth(config.JWT_SECRET),
+    auth: new Auth(config.JWT_SECRET, sql),
     box: new SecretBox(config.SECRETS_KEY),
     hub: new PushHub(),
     log: app.log,
@@ -67,6 +68,6 @@ export async function buildApp(sql: Sql, config: Config, logger: boolean | objec
   // Live view: go2rtc's player and its MSE websocket, proxied so the browser needs no direct access to go2rtc.
   if (config.GO2RTC_URL) await app.register(proxy, { upstream: config.GO2RTC_URL, prefix: "/api/live", websocket: true });
 
-  for (const routes of [authRoutes, cameraRoutes, eventRoutes, channelRoutes, pushRoutes]) await app.register(routes, deps);
+  for (const routes of [authRoutes, keyRoutes, cameraRoutes, eventRoutes, channelRoutes, pushRoutes]) await app.register(routes, deps);
   return app;
 }

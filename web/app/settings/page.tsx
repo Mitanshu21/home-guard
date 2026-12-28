@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { api, type Camera, type Channel, fetcher } from "@/lib/api";
+import { timeAgo } from "@/components/ui";
+import { type ApiKey, api, type Camera, type Channel, fetcher } from "@/lib/api";
 
 const CHANNEL_FIELDS: Record<Channel["kind"], { key: string; label: string; secret?: boolean }[]> = {
   ntfy: [
@@ -233,12 +234,75 @@ function Channels() {
   );
 }
 
+function Keys() {
+  const { data, mutate } = useSWR<ApiKey[]>("/keys", fetcher);
+  const [created, setCreated] = useState("");
+  const { msg, run } = useAction();
+  const add = (form: FormData) =>
+    run(async () => {
+      const k = await api<ApiKey>("/keys", { method: "POST", json: { name: form.get("name") } });
+      setCreated(k.key ?? "");
+      await mutate();
+    });
+
+  return (
+    <section className="card p-5">
+      <h2 className="text-lg font-semibold">API keys</h2>
+      <p className="mt-1 text-xs text-neutral-500">
+        For an NVR, a cloud service or a script: send <code>Authorization: Bearer KEY</code> to any <code>/api</code> route.
+      </p>
+      <div className="mt-4 divide-y divide-line">
+        {data?.map((k) => (
+          <div key={k.id} className="flex items-center gap-3 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{k.name}</div>
+              <div className="text-xs text-neutral-500">
+                {k.prefix}… · {k.last_used_at ? `used ${timeAgo(k.last_used_at)}` : "never used"}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn text-danger"
+              onClick={() =>
+                confirm(`Revoke ${k.name}? Anything using it stops working.`) &&
+                run(async () => {
+                  await api(`/keys/${k.id}`, { method: "DELETE" });
+                  await mutate();
+                })
+              }
+            >
+              Revoke
+            </button>
+          </div>
+        ))}
+      </div>
+      {created && (
+        <p className="mt-3 break-all rounded-md bg-white/5 p-3 font-mono text-xs">
+          {created}
+          <span className="mt-1 block font-sans text-neutral-500">Copy it now: it is not shown again.</span>
+        </p>
+      )}
+      <form action={add} className="mt-3 flex items-end gap-3">
+        <label className="flex-1">
+          <span className="label">Name</span>
+          <input name="name" required placeholder="Office NVR" className="input" />
+        </label>
+        <button type="submit" className="btn-primary">
+          Create key
+        </button>
+      </form>
+      {msg && <p className="mt-3 text-sm text-neutral-400">{msg}</p>}
+    </section>
+  );
+}
+
 export default function Settings() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <Cameras />
       <Channels />
+      <Keys />
     </div>
   );
 }

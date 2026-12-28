@@ -14,13 +14,16 @@ class Settings(BaseSettings):
     media_dir: Path = Field(Path("data/media"), alias="MEDIA_DIR")
     secrets_key: str | None = Field(None, alias="SECRETS_KEY")  # same key as the API; decrypts camera sources
     detector: Literal["onnx", "yolo", "rfdetr"] = "onnx"  # onnx: YOLOX on ONNX Runtime, Apache 2.0 end to end
-    onnx_model: str = "yolox-s"  # yolox-nano | yolox-tiny | yolox-s, or a path to a YOLOX-format .onnx file
+    onnx_model: str = "dfine-n"  # dfine-n | dfine-s | yolox-nano | yolox-tiny | yolox-s, or a path to such an .onnx
     models_dir: Path = Path.home() / ".cache" / "homeguard"
     threads: int = 0  # ONNX Runtime CPU threads; 0 lets it pick
     model: str = "yolo26n.pt"  # YOLO weights file (detector=yolo, AGPL-3.0)
     rfdetr_size: Literal["nano", "small", "medium", "large"] = "nano"  # the RF-DETR sizes under Apache 2.0
     auto_zones: bool = True  # find sofas, chairs, tables (and stairs, stoves) on a camera with no zones
-    auto_zones_model: str = "yolo26m-seg.pt"
+    auto_zones_model: str = "yolo26m-seg.pt"  # detector=yolo
+    auto_zones_onnx_model: str = (
+        "yolox-tiny"  # detector=onnx: found fewer false furniture boxes than D-FINE in the eval
+    )
     auto_danger: bool = True  # needs the autozones extra (Grounding DINO); skipped with a warning without it
     auto_danger_model: str = "IDEA-Research/grounding-dino-tiny"
     rescan_hours: float = 24.0

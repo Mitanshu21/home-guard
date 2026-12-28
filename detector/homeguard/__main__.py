@@ -56,7 +56,7 @@ def main() -> None:
     e.add_argument("--clips", required=True, help="folder holding <id>.mp4 for each clip")
     e.add_argument(
         "--detectors",
-        default="onnx:yolox-s",
+        default="onnx:dfine-n",
         help="comma list: onnx[:yolox-nano|yolox-tiny|yolox-s|file.onnx], yolo[:file.pt], rfdetr[:nano|small|...]",
     )
     e.add_argument("--fps", type=float, default=5)
@@ -65,7 +65,7 @@ def main() -> None:
     e.add_argument("--auto-zones", action="store_true", help="find zones automatically, not the drawn ones")
     b = sub.add_parser("bench", help="detector latency and cameras per process on this machine")
     b.add_argument("--video", default=str(Path(__file__).parents[2] / "samples" / "demo-room.mp4"))
-    b.add_argument("--detectors", default="onnx:yolox-nano,onnx:yolox-tiny,onnx:yolox-s")
+    b.add_argument("--detectors", default="onnx:dfine-n,onnx:yolox-nano,onnx:yolox-tiny")
     b.add_argument("--frames", type=int, default=200)
     b.add_argument("--size", default="640x360", help="frame size, like a camera's sub-stream")
     b.add_argument("--fps", type=float, default=5, help="analysed frames per second per camera")

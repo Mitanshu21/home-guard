@@ -170,7 +170,7 @@ Haiku 5.5 is the default because the check is a short yes or no on a few frames 
 
 ## API
 
-All routes under `/api` need a session cookie from `POST /api/auth/login` or an API key.
+Full spec: [docs/openapi.yaml](docs/openapi.yaml) (OpenAPI 3.1, validated in CI, and a test fails if a route is missing from it). All routes under `/api` need a session cookie from `POST /api/auth/login` or an API key.
 
 | Method | Route | |
 |---|---|---|

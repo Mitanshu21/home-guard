@@ -16,6 +16,7 @@ jobs:
       - uses: biomejs/setup-biome@v2
         with: { version: 2.6.12 }
       - run: biome ci api web
+      - run: pipx run openapi-spec-validator docs/openapi.yaml
 
   detector:
     runs-on: ubuntu-latest

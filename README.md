@@ -124,18 +124,23 @@ A browser tab stops the camera when the phone locks or you switch apps, so for a
 
 ## Run the detector natively on a Mac (GPU)
 
-Docker on macOS cannot use the Apple GPU or Neural Engine. To use them through ONNX Runtime's Core ML provider, keep everything else in Docker and run the detector on the Mac:
+Docker on macOS cannot use the Apple GPU or Neural Engine. This script keeps everything else in Docker and runs the detector on the Mac through ONNX Runtime's Core ML provider:
 
 ```bash
-docker compose up -d                      # without the detector: docker compose stop detector
-cd detector && python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[claude]"
-DATABASE_URL=postgres://homeguard:<POSTGRES_PASSWORD>@localhost:5432/homeguard \
-MEDIA_DIR=<path to the media volume> DETECTOR_DEVICE=coreml DETECTOR_GO2RTC_RTSP=rtsp://localhost:8554 \
-homeguard-detector serve
+./deploy/detector-mac.sh
 ```
 
-For this, publish `postgres` 5432 and `go2rtc` 8554 in a `docker-compose.override.yml` and bind the `media` volume to a host folder. Not tested on a Mac yet; `homeguard-detector bench` shows whether Core ML is faster than the CPU there.
+It needs a filled-in `.env` and Python 3.11 or newer, stops the Docker detector if it runs, and publishes PostgreSQL (5433) and go2rtc (8554) to this Mac only ([docker-compose.mac.yml](docker-compose.mac.yml)). Snapshots and clips go to `data/media`; earlier ones stay in the Docker volume. Ctrl+C stops the detector and leaves the rest running. To go back to Docker: `docker compose up -d`.
+
+Measured on an M5 Pro on Dec 30, 2026, 1080p frames, median ms per frame. "Flat out" is `homeguard-detector bench`; "one camera" sends 10 frames a second, where the GPU slows down between frames, so Core ML mostly saves CPU there rather than time.
+
+| | D-FINE-N | D-FINE-S |
+|---|---|---|
+| In Docker (6 cores), flat out | 31 | 85 |
+| Native CPU, flat out | 20 | 43 |
+| Core ML, flat out | 11 | 15 |
+| Native CPU, one camera | 28 ms, 129% of a core | 43 ms, 191% of a core |
+| Core ML, one camera | 34 ms, 33% of a core | 43 ms, 35% of a core |
 
 ## Configuration
 
@@ -291,7 +296,7 @@ Real, measured on Dec 27 and 28, 2026, in a Linux cloud machine (Intel Xeon 2.3 
 
 CI runs on every push: lint, the tests above, the Next.js build, an OpenAPI check, gitleaks over the whole history, npm audit and pip-audit, and the whole stack started with `docker compose up --wait` using the real images, the detector included.
 
-Not tested: a real phone (the browser page's camera access, HTTPS certificate trust and screen wake lock, and the IP Webcam and IP Camera Lite apps), a real Tapo camera, a Mac or `mps`, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers (so Haiku 5.5's accuracy on the check is unknown), more than one camera at once, GPUs, NPUs or a Raspberry Pi, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
+Not tested: a real phone (the browser page's camera access, HTTPS certificate trust and screen wake lock, and the IP Webcam and IP Camera Lite apps), a real Tapo camera, night or infrared footage, real babies or cats, real ntfy or Telegram delivery, real Claude or Ollama answers (so Haiku 5.5's accuracy on the check is unknown), more than one camera at once, GPUs, NPUs or a Raspberry Pi, and live video playback in a desktop browser (the headless browser used for screenshots has no H.264).
 
 ## Limits
 

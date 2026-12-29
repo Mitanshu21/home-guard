@@ -1,0 +1,11 @@
+# For running the detector natively on a Mac: everything else stays in Docker, reachable from this Mac only.
+# Used by deploy/detector-mac.sh.
+services:
+  postgres:
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+  go2rtc:
+    ports: ["127.0.0.1:${RTSP_PORT:-8554}:8554"]
+  api:
+    volumes: ["./data/media:/data/media:ro"]
+  detector:
+    profiles: [docker-detector] # not started

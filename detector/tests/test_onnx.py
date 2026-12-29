@@ -1,4 +1,5 @@
 import hashlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -39,10 +40,21 @@ def test_onnx_models_find_the_dog_on_the_demo_table(model):
     assert 0.55 < (x1 + x2) / 2 < 0.95 and y2 < 0.6  # standing on the table, top right of the room
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="Core ML is only on macOS")
+def test_core_ml_finds_the_same_dog_as_the_cpu():
+    frame = next(f for t, f in camera.frames(str(DEMO), 5, live=False) if t >= 3.0)
+    cpu, mac = (OnnxDetector(Settings(device=d)) for d in ("cpu", "coreml"))
+    assert mac.providers[0] == "CoreMLExecutionProvider"
+    (a,), (b,) = cpu(frame), mac(frame)
+    assert (
+        a.subject == b.subject and b.box == pytest.approx(a.box, abs=0.01) and b.conf == pytest.approx(a.conf, abs=0.1)
+    )
+
+
 def test_bench_reports_latency_and_cameras_per_process():
     from homeguard import bench
 
-    r = bench.run(str(DEMO), ["onnx:yolox-nano"], Settings(), frames=5, size=(320, 180), fps=5)
+    r = bench.run(str(DEMO), ["onnx:yolox-nano"], Settings(device="cpu"), frames=5, size=(320, 180), fps=5)
     d = r["detectors"]["onnx:yolox-nano"]
     assert d["providers"] == ["CPUExecutionProvider"] and 0 < d["ms_p50"] <= d["ms_p95"]
     assert d["cameras"] == int(1000 / d["ms_p95"] // 5) and "| onnx:yolox-nano |" in bench.markdown(r)

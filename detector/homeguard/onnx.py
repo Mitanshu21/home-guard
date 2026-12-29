@@ -55,6 +55,9 @@ PROVIDERS = {  # DETECTOR_DEVICE -> ONNX Runtime execution provider
     "mps": "CoreMLExecutionProvider",
     "cpu": "CPUExecutionProvider",
 }
+# Core ML runs D-FINE slower than the CPU by default. As an ML Program with a fixed batch size it gets nearly the whole
+# graph instead of dozens of small pieces. "ALL" lets macOS split the work between the GPU, Neural Engine and CPU.
+COREML = {"ModelFormat": "MLProgram", "MLComputeUnits": "ALL"}
 Object = tuple[str, tuple[float, float, float, float], float]  # label, normalised xyxy box, score
 
 
@@ -104,10 +107,16 @@ class OnnxModel:
 
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = s.threads
+        chosen = providers(s.device, ort.get_available_providers())
+        if "CoreMLExecutionProvider" in chosen:
+            opts.add_free_dimension_override_by_name("N", 1)  # the batch size in D-FINE exports
+            # Threads that wait by spinning burn a CPU core while the GPU works
+            opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.session = ort.InferenceSession(
             str(weights(model or s.onnx_model, s.models_dir)),
             opts,
-            providers=providers(s.device, ort.get_available_providers()),
+            providers=chosen,
+            provider_options=[COREML if p == "CoreMLExecutionProvider" else {} for p in chosen],
         )
         inputs = self.session.get_inputs()
         self.input, (self.h, self.w) = inputs[0].name, inputs[0].shape[2:]

@@ -45,6 +45,7 @@ const Zone = z.object({
   min_motion: z.number().min(0).max(1).default(0.02),
   cooldown_s: z.number().min(0).max(3600).default(60),
   enabled: z.boolean().default(true),
+  drawn_at: z.iso.datetime().nullable().default(null), // Last-Modified of the still picture it was drawn on
 });
 
 /** Parse a PATCH body, keeping only the fields it sent: `.partial()` alone would fill in defaults and reset them. */
@@ -140,20 +141,20 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
     const { id } = Id.parse(req.params);
     const z = Zone.parse(req.body);
     const [row] = await sql`
-      insert into zones (camera_id, name, kind, points, subjects, dwell_s, min_overlap, min_motion, cooldown_s, enabled)
+      insert into zones (camera_id, name, kind, points, subjects, dwell_s, min_overlap, min_motion, cooldown_s, enabled, drawn_at)
       values (${id}, ${z.name}, ${z.kind}, ${sql.json(z.points)}::jsonb, ${z.subjects}::text[], ${z.dwell_s},
-              ${z.min_overlap}, ${z.min_motion}, ${z.cooldown_s}, ${z.enabled})
+              ${z.min_overlap}, ${z.min_motion}, ${z.cooldown_s}, ${z.enabled}, ${z.drawn_at})
       returning *`;
     return reply.code(201).send(row);
   });
 
   app.patch("/api/zones/:id", async (req, reply) => {
     const { id } = Id.parse(req.params);
-    const { points, ...rest } = sent(Zone, req.body);
+    const { points, drawn_at = null, ...rest } = sent(Zone, req.body);
     const keep = (req.body as { keep?: unknown }).keep === true;
     // Keeping or changing an automatic zone makes it the user's: re-scans leave it alone. Switching it off does not.
     const mine = keep || points || Object.keys(rest).some((k) => k !== "enabled");
-    const patch = { ...rest, ...(points && { points: sql.json(points) }), ...(mine && { source: "manual" }) };
+    const patch = { ...rest, ...(points && { points: sql.json(points), drawn_at }), ...(mine && { source: "manual" }) };
     const keys = Object.keys(patch) as (keyof typeof patch)[];
     if (!keys.length) return reply.code(400).send({ error: "nothing to update" });
     const [row] = await sql`update zones set ${sql(patch, keys)} where id = ${id} returning *`;

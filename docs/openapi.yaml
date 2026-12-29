@@ -64,7 +64,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Id" }]
       responses:
         "200":
-          description: "text/event-stream of { age_ms, boxes: [[subject, confidence, x1, y1, x2, y2]], alerts: [string] }. Corners are fractions of the picture; age_ms is how long ago the detector received the frame"
+          description: "text/event-stream of { age_ms, boxes: [[subject, confidence, x1, y1, x2, y2]], alerts: [string], zones: [[zone id, 1 if lost else 0, [x1, y1, x2, y2, ...]]] }. Zones are where they are in this frame, their corners in 1/10000 of the picture. Other corners are fractions of the picture; age_ms is how long ago the detector received the frame"
   /api/cameras/{id}/scan:
     post:
       summary: Ask the detector to find zones again on the next frame
@@ -203,6 +203,7 @@ components:
         min_motion: { type: number, default: 0.02 }
         cooldown_s: { type: number, default: 60 }
         enabled: { type: boolean, default: true }
+        drawn_at: { type: [string, "null"], format: date-time, description: "Last-Modified of the still picture the corners were drawn on. The detector uses it to put the zone in the right place if the camera has moved since" }
     Zone:
       allOf:
         - { $ref: "#/components/schemas/ZoneInput" }

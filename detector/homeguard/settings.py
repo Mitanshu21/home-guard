@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     auto_danger: bool = True  # needs the autozones extra (Grounding DINO); skipped with a warning without it
     auto_danger_model: str = "IDEA-Research/grounding-dino-tiny"
     rescan_hours: float = 24.0
-    follow_view: bool = True  # move the zones when the camera is moved, or say when they need checking
+    follow_view: bool = True  # keep zones on their things when the camera or the things move
     device: str | None = None  # cpu, cuda, tensorrt, openvino, coreml or mps; None picks the fastest installed
     confidence: float = 0.35
     baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby

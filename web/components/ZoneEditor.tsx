@@ -19,14 +19,32 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
   const [kind, setKind] = useState<Kind>("furniture");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [taken, setTaken] = useState(() => Date.now());
+  const [still, setStill] = useState<{ url: string; drawn_at: string | null }>();
   // Zones that moved with the camera need the new picture under them, but never swap it while someone is drawing.
   const layout = JSON.stringify(zones?.map((z) => z.points));
   const drawing = points.length > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a changed layout is the reason to reload
   useEffect(() => {
-    if (!drawing) setTaken(Date.now());
-  }, [layout, drawing]);
+    if (drawing) return;
+    // Fetched by hand for its time: the detector must know which picture a zone was drawn on if the camera moves
+    const stop = new AbortController();
+    const load = async () => {
+      const res = await fetch(`${media(`live/${cameraId}.raw.jpg`)}?t=${Date.now()}`, { signal: stop.signal });
+      if (!res.ok) return;
+      const saved = res.headers.get("last-modified");
+      const url = URL.createObjectURL(await res.blob());
+      if (stop.signal.aborted) return URL.revokeObjectURL(url);
+      setStill({ url, drawn_at: saved && new Date(saved).toISOString() });
+    };
+    const reload = () => void load().catch(() => {}); // no picture yet, or the page was left
+    reload();
+    const timer = setInterval(reload, 5000); // the detector remembers the pictures of the last five minutes
+    return () => {
+      clearInterval(timer);
+      stop.abort();
+    };
+  }, [cameraId, layout, drawing]);
+  useEffect(() => () => URL.revokeObjectURL(still?.url ?? ""), [still]);
 
   const click = (e: React.MouseEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -36,7 +54,10 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
   const save = async () => {
     setError("");
     try {
-      await api(`/cameras/${cameraId}/zones`, { method: "POST", json: { name: name || KIND_LABEL[kind], kind, points } });
+      await api(`/cameras/${cameraId}/zones`, {
+        method: "POST",
+        json: { name: name || KIND_LABEL[kind], kind, points, drawn_at: still?.drawn_at },
+      });
       setPoints([]);
       setName("");
       await mutate();
@@ -61,11 +82,7 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
         {/* biome-ignore lint/performance/noImgElement: authenticated media from the API */}
-        <img
-          src={`${media(`live/${cameraId}.raw.jpg`)}?t=${taken}`}
-          alt="Camera frame"
-          className="absolute inset-0 h-full w-full object-contain"
-        />
+        {still && <img src={still.url} alt="Camera frame" className="absolute inset-0 h-full w-full object-contain" />}
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full cursor-crosshair" onClick={click}>
           <title>Zones</title>
           {zones?.map((z) => (

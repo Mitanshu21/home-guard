@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { LivePreview } from "@/components/LivePreview";
 import { fetcher, type Zone } from "@/lib/api";
-import { boxesAt, draw, type Frame } from "@/lib/overlay";
+import { draw, type Frame, overlayAt } from "@/lib/overlay";
 
 const STALL_MS = 5000;
 const MAX_WAIT_MS = 1500;
@@ -27,10 +27,10 @@ export function AiView({ cameraId }: { cameraId: string }) {
     const waits: number[] = [];
     const source = new EventSource(`/api/cameras/${cameraId}/detections`);
     source.onmessage = (e) => {
-      const { age_ms, boxes, alerts } = JSON.parse(e.data);
+      const { age_ms, boxes, alerts, zones = [] } = JSON.parse(e.data);
       const now = performance.now();
       const before = frames.at(-1);
-      frames.push({ at: now - age_ms, boxes, alerts });
+      frames.push({ at: now - age_ms, boxes, alerts, zones });
       if (before) waits.push(now - before.at); // how long a picture just after `before` had to wait for this frame
       if (waits.length > 40) waits.shift();
       if (frames.length > 300) frames.shift();
@@ -101,8 +101,7 @@ export function AiView({ cameraId }: { cameraId: string }) {
         heldAt = now;
         video.currentTime = Math.max(buffered.start(buffered.length - 1), currentTime - short / 1000);
       }
-      const { boxes, alerts } = boxesAt(frames, arrived);
-      draw(ctx, w, h, latestZones.current, boxes, alerts);
+      draw(ctx, w, h, latestZones.current, overlayAt(frames, arrived));
     };
     tick();
     return () => {

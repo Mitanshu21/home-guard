@@ -24,6 +24,8 @@ class Zone:
     min_overlap: float = 0.3
     min_motion: float = 0.02
     cooldown: float = 60.0
+    lost: bool = False  # it can't be found in the picture; `points` is where it was last seen
+    drawn_at: float | None = None  # unix time of the still picture it was drawn on
 
     @property
     def dwell_s(self) -> float:

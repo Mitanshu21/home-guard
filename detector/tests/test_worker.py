@@ -45,7 +45,7 @@ def test_ai_view_gets_every_frame_and_the_zone_picture_one_a_second(monkeypatch,
     big = np.zeros((1080, 1920, 3), np.uint8)
     monkeypatch.setattr(worker.camera, "frames", lambda *_a, **_k: ((100 + i / 5, big) for i in range(10)))
     written = []
-    monkeypatch.setattr(worker.media, "write_jpeg", lambda path, img, *_: written.append((path.name, img.shape)))
+    monkeypatch.setattr(worker.media, "write_jpeg", lambda path, img, *_: written.append((path.name, img.shape)) or 0.0)
     cam = CameraConfig("c1", "Hall", "rtsp://x", 5, (), any_zones=True)
     worker.CameraWorker(cam, Settings(media_dir=tmp_path), None, lambda f: [], None, Pool()).run()  # type: ignore[arg-type]
     assert written.count(("c1.jpg", (720, 1280, 3))) == 10  # 2 s at 5 fps, shrunk for the browser

@@ -115,6 +115,25 @@ describe("cameras and zones", () => {
     expect(await revision()).toBeGreaterThan(before);
   });
 
+  it("keeps the time of the picture a zone was drawn on, until its corners change", async () => {
+    const zone = {
+      name: "bed",
+      kind: "furniture",
+      points: [
+        [0, 0],
+        [0.5, 0],
+        [0.5, 0.5],
+      ],
+      drawn_at: "2026-12-29T10:00:05.000Z",
+    };
+    const row = (await api("POST", `/api/cameras/${cameraId}/zones`, zone)).json();
+    expect(row.drawn_at).toBe(zone.drawn_at);
+    expect((await api("PATCH", `/api/zones/${row.id}`, { dwell_s: 5 })).json().drawn_at).toBe(zone.drawn_at);
+    expect((await api("PATCH", `/api/zones/${row.id}`, { points: zone.points })).json().drawn_at).toBeNull();
+    expect((await api("POST", `/api/cameras/${cameraId}/zones`, { ...zone, drawn_at: "yesterday" })).statusCode).toBe(400);
+    await sql`delete from zones where id = ${row.id}`;
+  });
+
   it("keeps automatic zones apart from the user's and asks the detector to scan again", async () => {
     const [auto] = await sql<{ id: string }[]>`
       insert into zones (camera_id, name, kind, points, source, cooldown_s)

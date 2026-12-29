@@ -44,8 +44,9 @@ export default function CameraPage() {
       )}
       {camera?.view_changed_at && (
         <div className="card border-danger p-4 text-sm">
-          The view has changed since {new Date(camera.view_changed_at).toLocaleString()} and the zones could not be moved to match, so
-          alerts may be wrong. If the camera was moved, delete the zones below and draw them again.
+          Some zones can't be found in the picture since {new Date(camera.view_changed_at).toLocaleString()}. They are marked “lost” in the
+          AI view and still alert where they were last seen. They come back by themselves once their spot is in view and lit again. If it
+          now looks different, delete the zone below and draw it again.
         </div>
       )}
       {view === "ai" ? (

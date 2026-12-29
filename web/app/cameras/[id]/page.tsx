@@ -43,7 +43,7 @@ export default function CameraPage() {
         </div>
       )}
       {view === "ai" ? (
-        <LivePreview cameraId={id} />
+        <LivePreview cameraId={id} intervalMs={200} />
       ) : (
         <iframe
           title="Live video"

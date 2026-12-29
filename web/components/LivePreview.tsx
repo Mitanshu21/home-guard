@@ -1,31 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { type CameraStatus, fetcher, media } from "@/lib/api";
 
 const STALE_S = 30;
+const RETRY_MS = 1000;
+const STALL_MS = 10_000;
 
-/** The detector's annotated frame (zones, boxes, alerts), refreshed every second. Keeps retrying and says why it's blank. */
-export function LivePreview({ cameraId, className = "" }: { cameraId: string; className?: string }) {
+/** The detector's annotated frame (zones, boxes, alerts), refreshed every `intervalMs`. Keeps retrying and says why it's blank. */
+export function LivePreview({
+  cameraId,
+  intervalMs = 1000,
+  className = "",
+}: {
+  cameraId: string;
+  intervalMs?: number;
+  className?: string;
+}) {
   const [tick, setTick] = useState(() => Date.now());
   const [failed, setFailed] = useState(false);
   const { data: status } = useSWR<CameraStatus>(failed ? `/cameras/${cameraId}/status` : null, fetcher, {
     refreshInterval: 5000,
   });
+  // Ask for the next picture only once this one has arrived, so a slow connection gets fewer pictures, not a backlog.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // If a request hangs, or its load event is missed while the page starts up, carry on instead of freezing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts with every new picture
   useEffect(() => {
-    const t = setInterval(() => setTick(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+    const stalled = setTimeout(() => setTick(Date.now()), STALL_MS);
+    return () => clearTimeout(stalled);
+  }, [tick]);
+  const next = (gapMs: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setTick(Date.now()), Math.max(0, tick + gapMs - Date.now()));
+  };
   return (
     <div className={`relative aspect-video overflow-hidden rounded-lg bg-black ${className}`}>
-      {/* biome-ignore lint/performance/noImgElement: a 1 fps MJPEG-style refresh, not a static asset */}
+      {/* biome-ignore lint/performance/noImgElement: an MJPEG-style refresh, not a static asset */}
       <img
         src={`${media(`live/${cameraId}.jpg`)}?t=${tick}`}
         alt="Detection view"
         className={`h-full w-full object-contain ${failed ? "invisible" : ""}`}
-        onError={() => setFailed(true)}
-        onLoad={() => setFailed(false)}
+        onError={() => {
+          setFailed(true);
+          next(RETRY_MS);
+        }}
+        onLoad={() => {
+          setFailed(false);
+          next(intervalMs);
+        }}
       />
       {failed && (
         <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-neutral-400">

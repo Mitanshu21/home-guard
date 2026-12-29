@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     grace_s: float = 1.0
     clip_pre_s: float = 4.0
     clip_post_s: float = 4.0
-    preview_interval_s: float = 1.0
+    preview_interval_s: float = 1.0  # the zone editor's still picture; the AI view gets every analysed frame
     stale_after_s: float = 30.0
     reload_interval_s: float = 3.0
     metrics_port: int = 9100

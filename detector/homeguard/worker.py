@@ -21,6 +21,7 @@ from .settings import Settings
 from .store import CameraConfig, Store
 
 log = logging.getLogger(__name__)
+PREVIEW_WIDTH = 1280  # pixels; snapshots and clips keep the camera's full size
 SCAN_WAIT_S = 60.0  # how long a zone scan waits for a frame with no pet or person in it
 
 
@@ -60,7 +61,7 @@ class CameraWorker(threading.Thread):
         history: deque[np.ndarray] = deque(maxlen=max(1, int(self.s.clip_pre_s * self.cam.fps)))
         raw: deque[np.ndarray] = deque(maxlen=3)
         clips: list[_Clip] = []
-        next_preview, scan_due, scan_by = 0.0, self._scan_due(), None
+        next_raw, scan_due, scan_by = 0.0, self._scan_due(), None
         log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
         for t, frame in camera.frames(self.source(), self.cam.fps, live=True, stop=self.stop):
             self.last_frame = time.time()
@@ -87,9 +88,10 @@ class CameraWorker(threading.Thread):
                 crops = [media.crop(f, event.box) for f in raw]
                 future = self.pool.submit(self._record, event, step.view, crops, stamp)
                 clips.append(_Clip(t + self.s.clip_post_s, list(history), future, stamp))
-            if t >= next_preview:
-                next_preview = t + self.s.preview_interval_s
-                media.write_jpeg(self._path("live", f"{self.cam.id}.jpg"), step.view, 75)
+            # Every analysed frame, or the AI view stutters; shrunk because it is written so often.
+            media.write_jpeg(self._path("live", f"{self.cam.id}.jpg"), media.fit(step.view, PREVIEW_WIDTH), 75)
+            if t >= next_raw:
+                next_raw = t + self.s.preview_interval_s
                 media.write_jpeg(self._path("live", f"{self.cam.id}.raw.jpg"), frame, 75)  # for the zone editor
         log.info("camera stopped", extra={"camera": self.cam.name})
 

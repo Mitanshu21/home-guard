@@ -59,6 +59,12 @@ def crop(frame: np.ndarray, box, pad: float = 0.5) -> np.ndarray:
     return frame[int(y1 * h) : int(y2 * h), int(x1 * w) : int(x2 * w)]
 
 
+def fit(img: np.ndarray, width: int) -> np.ndarray:
+    """Shrink to at most `width` pixels wide, keeping the shape. Never enlarges."""
+    h, w = img.shape[:2]
+    return img if w <= width else cv2.resize(img, (width, round(h * width / w)), interpolation=cv2.INTER_AREA)
+
+
 def write_jpeg(path: Path, img: np.ndarray, quality: int = 85) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp.jpg")

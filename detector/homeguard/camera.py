@@ -45,26 +45,42 @@ def _file(path: str, fps: float, live: bool, stop: threading.Event) -> Frames:
 
 
 def _stream(src: str | int, fps: float, stop: threading.Event) -> Frames:
-    latest: list[np.ndarray | None] = [None]
+    latest: list[tuple[float, np.ndarray]] = []  # the newest frame and when it arrived
+    fresh = threading.Event()
 
     def reader() -> None:
         while not stop.is_set():
-            cap = cv2.VideoCapture(src)
+            cap = _open(src)
+            before = None
             while not stop.is_set():
                 ok, frame = cap.read()
                 if not ok:
                     break
-                latest[0] = frame
+                now = time.monotonic()
+                # FFmpeg knows an RTSP picture is complete only when the next one starts, so this one came in back then.
+                latest[:] = [(before if before and str(src).startswith("rtsp") else now, frame)]
+                before = now
+                fresh.set()
             cap.release()
             if not stop.is_set():
                 log.warning("camera stream lost, reconnecting", extra={"source": _redact(src)})
                 stop.wait(2)
 
     threading.Thread(target=reader, daemon=True).start()
-    while not stop.wait(1 / fps):
-        frame, latest[0] = latest[0], None
-        if frame is not None:
-            yield time.monotonic(), frame
+    due = 0.0
+    while not stop.is_set():
+        if not fresh.wait(0.5) or stop.wait(max(0.0, due - time.monotonic())):
+            continue
+        fresh.clear()
+        due = max(due, time.monotonic() - 1 / fps) + 1 / fps  # keeps the average at `fps`, whatever the analysis takes
+        yield latest[0]
+
+
+def _open(src: str | int) -> cv2.VideoCapture:
+    """One decoder thread: FFmpeg holds back a frame per thread, which on 15 cores puts a 5 fps phone 3 s behind."""
+    if isinstance(src, int):
+        return cv2.VideoCapture(src)
+    return cv2.VideoCapture(src, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
 
 
 def _redact(src: str | int) -> str:

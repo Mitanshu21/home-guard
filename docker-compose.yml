@@ -52,7 +52,9 @@ services:
       DETECTOR_CONFIRM_MODEL: ${DETECTOR_CONFIRM_MODEL:-}
       DETECTOR_OLLAMA_URL: ${DETECTOR_OLLAMA_URL:-http://host.docker.internal:11434}
       DETECTOR_BABY_MAX_HEIGHT: ${DETECTOR_BABY_MAX_HEIGHT:-0.45}
+      DETECTOR_MAX_FPS: ${DETECTOR_MAX_FPS:-10}
       DETECTOR_BLUR_FACES: ${DETECTOR_BLUR_FACES:-false}
+      DETECTOR_FOLLOW_VIEW: ${DETECTOR_FOLLOW_VIEW:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes: [media:/data/media]
     extra_hosts: ["host.docker.internal:host-gateway"]

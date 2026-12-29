@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
-import { LivePreview } from "@/components/LivePreview";
+import { AiView } from "@/components/AiView";
 import { ZoneEditor } from "@/components/ZoneEditor";
 import { api, type Camera, fetcher } from "@/lib/api";
 
@@ -42,8 +42,14 @@ export default function CameraPage() {
           </Link>
         </div>
       )}
+      {camera?.view_changed_at && (
+        <div className="card border-danger p-4 text-sm">
+          The view has changed since {new Date(camera.view_changed_at).toLocaleString()} and the zones could not be moved to match, so
+          alerts may be wrong. If the camera was moved, delete the zones below and draw them again.
+        </div>
+      )}
       {view === "ai" ? (
-        <LivePreview cameraId={id} intervalMs={200} />
+        <AiView cameraId={id} />
       ) : (
         <iframe
           title="Live video"

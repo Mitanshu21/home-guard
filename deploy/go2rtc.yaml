@@ -5,3 +5,8 @@ rtsp:
   listen: ":8554"
 webrtc:
   listen: ""   # live view uses MSE over the API's websocket proxy; no extra ports to open
+# HTTP cameras (phones) are converted to H.264. go2rtc's own settings, but a full picture every 15 frames instead of 50:
+# a viewer or a reconnecting detector waits for one, which took 10 s with a phone sending 5 frames a second.
+ffmpeg:
+  live: "-fflags nobuffer -flags low_delay -use_wallclock_as_timestamps 1 -i {input}"
+  h264: "-c:v libx264 -g 15 -profile:v high -level:v 4.1 -preset:v superfast -tune:v zerolatency -pix_fmt:v yuv420p"

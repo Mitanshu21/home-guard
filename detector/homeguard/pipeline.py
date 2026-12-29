@@ -17,6 +17,7 @@ class Step:
     detections: list[Detection]
     events: list[Event]
     view: np.ndarray
+    alerts: list[str] = field(default_factory=list)  # banners showing now
 
 
 @dataclass
@@ -39,4 +40,5 @@ class Pipeline:
         events = self.engine.update(t, detections, self.motion)
         self._banners = [(until, text) for until, text in self._banners if until > t]
         self._banners += [(t + self.banner_s, e.title) for e in events]
-        return Step(detections, events, annotate(frame, self.zones, detections, [b[1] for b in self._banners]))
+        alerts = [text for _, text in self._banners]
+        return Step(detections, events, annotate(frame, self.zones, detections, alerts), alerts)

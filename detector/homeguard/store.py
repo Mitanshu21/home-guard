@@ -1,7 +1,9 @@
 """PostgreSQL access: read cameras and zones, write events. Alert delivery is the API's job (outbox pattern)."""
 
+import json
 import logging
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import psycopg
@@ -10,7 +12,7 @@ from psycopg.types.json import Jsonb
 
 from .autozones import box_iou
 from .media import zones_from_json
-from .rules import Event, Zone
+from .rules import Detection, Event, Zone
 from .secrets import open_secret
 
 log = logging.getLogger(__name__)
@@ -26,6 +28,10 @@ class CameraConfig:
     any_zones: bool = True  # including disabled ones
     scan_requested: bool = False
     scanned_at: float | None = None  # unix time of the last automatic zone scan
+
+    def same_stream(self, other: "CameraConfig") -> bool:
+        """Whether the open video connection still fits. Reconnecting can take 10 s, waiting for a full picture."""
+        return (self.id, self.name, self.source, self.fps) == (other.id, other.name, other.source, other.fps)
 
 
 class Store:
@@ -96,6 +102,34 @@ class Store:
                 "update cameras set zones_scanned_at = now(), scan_requested = false where id = %s", (camera_id,)
             )
         return len(fresh)
+
+    def move_zones(self, camera_id: str, move: Callable[[list], tuple | None]) -> dict[str, tuple]:
+        """Move all the camera's zones, also the disabled ones, after the camera moved. Returns the enabled ones."""
+        enabled = {}
+        with self._lock, self._conn.transaction():
+            rows = self._conn.execute(
+                "select id::text, points, enabled from zones where camera_id = %s for update", (camera_id,)
+            ).fetchall()
+            for r in rows:
+                points = move(r["points"]) or tuple(map(tuple, r["points"]))
+                self._conn.execute("update zones set points = %s where id = %s", (Jsonb(points), r["id"]))
+                if r["enabled"]:
+                    enabled[r["id"]] = points
+        return enabled
+
+    def set_view_changed(self, camera_id: str, changed: bool) -> None:
+        """Show or clear the dashboard's "check the zones" notice."""
+        self._one(
+            "update cameras set view_changed_at = case when %s then now() end "
+            "where id = %s and (view_changed_at is not null) <> %s returning id",
+            (changed, camera_id, changed),
+        )
+
+    def publish_detections(self, camera_id: str, age_s: float, detections: list[Detection], alerts: list[str]) -> None:
+        """Send one frame's boxes to open dashboards, which draw them over the live video. Nothing is stored."""
+        boxes = [[d.subject, round(d.conf, 2), *(round(float(v), 4) for v in d.box)] for d in detections[:30]]
+        body = json.dumps({"age_ms": round(age_s * 1000), "boxes": boxes, "alerts": [a[:120] for a in alerts[:5]]})
+        self._one("select pg_notify('detections', %s)", (f"{camera_id} {body}",))  # NOTIFY allows 8000 bytes
 
     def insert_event(self, camera_id: str, event: Event, note: str, snapshot: str, suppressed: bool) -> int:
         row = self._one(

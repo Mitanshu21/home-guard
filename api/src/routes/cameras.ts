@@ -78,6 +78,24 @@ export default async function cameraRoutes(app: FastifyInstance, { sql, config, 
     };
   });
 
+  /** Server-sent events: the detector's boxes for each analysed frame, to draw over the live video. */
+  app.get("/api/cameras/:id/detections", async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    reply.hijack();
+    reply.raw.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", "x-accel-buffering": "no" });
+    reply.raw.write(": open\n\n");
+    const ping = setInterval(() => reply.raw.write(": ping\n\n"), 25_000);
+    const listening = sql.listen("detections", (message) => {
+      // "<camera id> <json>". A slow browser skips frames instead of piling them up here.
+      if (message.startsWith(id.toLowerCase()) && !reply.raw.writableNeedDrain)
+        reply.raw.write(`data: ${message.slice(id.length + 1)}\n\n`);
+    });
+    req.raw.on("close", () => {
+      clearInterval(ping);
+      void listening.then(({ unlisten }) => unlisten());
+    });
+  });
+
   /** Find zones again on the next frame; the detector swaps its automatic zones and keeps the user's. */
   app.post("/api/cameras/:id/scan", async (req, reply) => {
     const { id } = Id.parse(req.params);

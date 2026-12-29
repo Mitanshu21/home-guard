@@ -9,8 +9,11 @@ import type { SecretBox } from "./secrets.js";
  * camera apps), browser-pushed phone cameras and video files are transcoded to H.264 so browsers can play them.
  */
 export function streamSource(id: string, source: string, pushBase: string): string {
-  if (source === PUSH_SOURCE) return `ffmpeg:${pushBase}/internal/push/${id}.mjpeg#video=h264`;
-  if (/^https?:\/\//i.test(source) || !source.includes("://")) return `ffmpeg:${source}#video=h264`;
+  // MJPEG carries no timestamps and FFmpeg then assumes 25 fps: a slower phone stutters, a faster one falls behind.
+  // The "live" input in deploy/go2rtc.yaml stamps each picture with the time it arrives.
+  if (source === PUSH_SOURCE) return `ffmpeg:${pushBase}/internal/push/${id}.mjpeg#input=live#video=h264`;
+  if (/^https?:\/\//i.test(source)) return `ffmpeg:${source}#input=live#video=h264`;
+  if (!source.includes("://")) return `ffmpeg:${source}#video=h264`;
   return source;
 }
 

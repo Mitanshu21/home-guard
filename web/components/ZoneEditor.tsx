@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { api, fetcher, KIND_LABEL, type Kind, media, type Zone } from "@/lib/api";
+import { ZONE_COLOR as COLOR } from "@/lib/overlay";
 
 const DEFAULT_WAIT: Record<Kind, number> = { furniture: 3, surface: 1, danger: 0.5 };
-const COLOR: Record<Kind, string> = { furniture: "#ffaa00", surface: "#00c8ff", danger: "#ff3c3c" };
 const HINT: Record<Kind, string> = {
   furniture: "Outline the sofa, bed or chair you want to protect.",
   surface: "Draw the strip just above the table or chair top, where feet would be when standing on it.",
@@ -19,7 +19,14 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
   const [kind, setKind] = useState<Kind>("furniture");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [frame] = useState(() => `${media(`live/${cameraId}.raw.jpg`)}?t=${Date.now()}`);
+  const [taken, setTaken] = useState(() => Date.now());
+  // Zones that moved with the camera need the new picture under them, but never swap it while someone is drawing.
+  const layout = JSON.stringify(zones?.map((z) => z.points));
+  const drawing = points.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a changed layout is the reason to reload
+  useEffect(() => {
+    if (!drawing) setTaken(Date.now());
+  }, [layout, drawing]);
 
   const click = (e: React.MouseEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -54,7 +61,11 @@ export function ZoneEditor({ cameraId }: { cameraId: string }) {
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
         {/* biome-ignore lint/performance/noImgElement: authenticated media from the API */}
-        <img src={frame} alt="Camera frame" className="absolute inset-0 h-full w-full object-contain" />
+        <img
+          src={`${media(`live/${cameraId}.raw.jpg`)}?t=${taken}`}
+          alt="Camera frame"
+          className="absolute inset-0 h-full w-full object-contain"
+        />
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full cursor-crosshair" onClick={click}>
           <title>Zones</title>
           {zones?.map((z) => (

@@ -58,6 +58,13 @@ paths:
       summary: Age of the latest analysed frame and, if it is blank, why
       parameters: [{ $ref: "#/components/parameters/Id" }]
       responses: { "200": { description: "{ preview_age_s: number | null, problem: string | null }" } }
+  /api/cameras/{id}/detections:
+    get:
+      summary: Live boxes as server-sent events, one message per analysed frame, to draw over the live video
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: "text/event-stream of { age_ms, boxes: [[subject, confidence, x1, y1, x2, y2]], alerts: [string] }. Corners are fractions of the picture; age_ms is how long ago the detector received the frame"
   /api/cameras/{id}/scan:
     post:
       summary: Ask the detector to find zones again on the next frame

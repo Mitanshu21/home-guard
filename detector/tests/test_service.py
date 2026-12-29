@@ -1,8 +1,18 @@
 import threading
+from dataclasses import replace
 
 from homeguard import service
+from homeguard.rules import Zone
 from homeguard.settings import Settings
 from homeguard.store import CameraConfig
+
+
+def test_only_a_changed_stream_needs_a_new_connection():
+    cam = CameraConfig("c1", "Hall", "rtsp://x", 5, (), any_zones=False)
+    zone = Zone("z", "table", "surface", ((0.1, 0.1), (0.2, 0.1), (0.2, 0.2)))
+    assert replace(cam, zones=(zone,), any_zones=True, scanned_at=1.0).same_stream(cam)
+    assert not replace(cam, source="rtsp://y").same_stream(cam)
+    assert not replace(cam, fps=10).same_stream(cam)
 
 
 def test_a_dead_worker_is_stopped_before_it_is_replaced(monkeypatch):

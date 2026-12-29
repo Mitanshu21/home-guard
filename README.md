@@ -94,7 +94,7 @@ Open http://localhost:8080 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` fro
 
 1. **In the Tapo app** (your step): camera → Settings → Advanced Settings → Camera Account → create a username and password. Note the camera's IP (Settings → Device Info).
 2. **In home-guard → Settings → Cameras:** add `rtsp://USER:PASS@IP:554/stream2` (`stream2` is the low-res feed, enough for detection; `stream1` is full resolution).
-3. **Open the camera.** Within a few seconds of the first picture, the detector finds the sofas, beds, chairs and tables it can see, plus stairs and stoves, and adds them as zones marked *auto*. **Keep** the ones you want so later scans leave them alone, switch off the wrong ones, and draw anything it missed, such as a balcony door. **Find zones again** after moving the camera; it also re-scans every 24 hours.
+3. **Open the camera.** Within a few seconds of the first picture, the detector finds the sofas, beds, chairs and tables it can see, plus stairs and stoves, and adds them as zones marked *auto*. **Keep** the ones you want so later scans leave them alone, switch off the wrong ones, and draw anything it missed, such as a balcony door. If the camera is moved, the zones move with the picture within a few seconds, as long as about half of the old view is still visible; otherwise the camera page asks you to check them. **Find zones again** looks for new furniture; it also re-scans every 24 hours.
 4. **Settings → Alert channels:** add [ntfy](https://ntfy.sh) (free, no account: install the app, subscribe to a long random topic and enter the same topic), Telegram (bot token from @BotFather plus your chat id) or a webhook. Press **Send test**.
 
 Anyone who knows an ntfy topic can read it, so treat the topic like a password, or self-host ntfy and set its server URL. ntfy.sh keeps attachments for about 3 hours.
@@ -154,6 +154,8 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | `DETECTOR_EXTRAS` | claude | Python extras baked into the detector image: add `yolo`, `rfdetr` or `autozones` (stairs and stoves) to install PyTorch and those options |
 | `DETECTOR_RFDETR_SIZE` | nano | `nano`, `small`, `medium` or `large`, the RF-DETR sizes under Apache 2.0 |
 | `DETECTOR_AUTO_ZONES` | true | Find zones on a camera that has none, and re-scan every `DETECTOR_RESCAN_HOURS` (24) |
+| `DETECTOR_MAX_FPS` | 10 | Frames analysed per second at most, whatever the camera is set to. The AI view stays as smooth as the camera |
+| `DETECTOR_FOLLOW_VIEW` | true | Move the zones when the camera is moved, or show a notice when they need checking |
 | `DETECTOR_AUTO_DANGER` | true | Also look for stairs and stoves with Grounding DINO; needs the `autozones` extra and downloads about 700 MB from Hugging Face on the first scan. Skipped with a warning without it |
 | `DETECTOR_DEVICE` | cpu | ONNX: `cpu`, `cuda`, `tensorrt`, `openvino`, `coreml`; empty picks the fastest installed. PyTorch options: `cpu`, `cuda`, `mps` |
 | `DETECTOR_BLUR_FACES` | false | Pixelate faces before anything is stored, shown or sent ([security](docs/security.md)) |

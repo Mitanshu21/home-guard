@@ -206,3 +206,21 @@ describe("live event stream", () => {
     expect(events[1]).toMatchObject({ schema: "home-guard.event.v1", type: "danger_zone", subject: "baby", camera: { name: "Hall" } });
   });
 });
+
+describe("live boxes", () => {
+  it("streams one camera's detections and no other's", async () => {
+    const [a, b] = ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"];
+    const { port } = app.server.address() as import("node:net").AddressInfo;
+    const url = `http://127.0.0.1:${port}/api/cameras/${a}/detections`;
+    expect((await fetch(url)).status).toBe(401);
+    const res = await fetch(url, { headers: { cookie } });
+    const reader = res.body!.getReader();
+    await new Promise((r) => setTimeout(r, 200)); // the LISTEN is in place
+    await sql`select pg_notify('detections', ${`${b} {"boxes":["other"]}`})`;
+    await sql`select pg_notify('detections', ${`${a} {"boxes":[]}`})`;
+    let text = "";
+    while (!text.includes("data: ")) text += new TextDecoder().decode((await reader.read()).value);
+    await reader.cancel();
+    expect(text.match(/data: .*/g)).toEqual(['data: {"boxes":[]}']);
+  });
+});

@@ -10,6 +10,7 @@ export interface Camera {
   zone_count: number;
   zones_scanned_at: string | null;
   scan_requested: boolean;
+  view_changed_at: string | null;
 }
 export interface CameraStatus {
   preview_age_s: number | null;

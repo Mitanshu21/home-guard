@@ -39,8 +39,11 @@ def serve(s: Settings) -> None:
         while not stopping.is_set():
             if (current := store.revision()) != revision:
                 revision, wanted = current, {c.id: c for c in store.cameras()}
-                for cid in [c for c, w in workers.items() if wanted.get(c) != w.cam]:
-                    workers.pop(cid).stop.set()  # removed, disabled or edited: restart with new config
+                for cid, w in list(workers.items()):
+                    if cid in wanted and wanted[cid].same_stream(w.cam):
+                        w.cam = wanted[cid]  # at most the zones changed: the worker picks them up on its next frame
+                    else:
+                        workers.pop(cid).stop.set()  # removed, disabled or another address: reconnect
                 for cid in wanted.keys() - workers.keys():
                     workers[cid] = CameraWorker(wanted[cid], s, store, detector, confirm, pool, scanner, blur)
                     workers[cid].start()

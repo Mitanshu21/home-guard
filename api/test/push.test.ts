@@ -87,8 +87,10 @@ describe("go2rtc sources", () => {
   it("passes RTSP through and transcodes HTTP, files and phone cameras", () => {
     expect(streamSource("c1", "rtsp://u:p@10.0.0.5:554/stream2", "http://api:4000")).toBe("rtsp://u:p@10.0.0.5:554/stream2");
     expect(streamSource("c1", "rtmp://10.0.0.6/live/cam", "http://api:4000")).toBe("rtmp://10.0.0.6/live/cam");
-    expect(streamSource("c1", "http://10.0.0.7:8080/video", "http://api:4000")).toBe("ffmpeg:http://10.0.0.7:8080/video#video=h264");
+    expect(streamSource("c1", "http://10.0.0.7:8080/video", "http://api:4000")).toBe(
+      "ffmpeg:http://10.0.0.7:8080/video#input=live#video=h264",
+    );
     expect(streamSource("c1", "/samples/demo-room.mp4", "http://api:4000")).toBe("ffmpeg:/samples/demo-room.mp4#video=h264");
-    expect(streamSource("c1", "push", "http://api:4000")).toBe("ffmpeg:http://api:4000/internal/push/c1.mjpeg#video=h264");
+    expect(streamSource("c1", "push", "http://api:4000")).toBe("ffmpeg:http://api:4000/internal/push/c1.mjpeg#input=live#video=h264");
   });
 });

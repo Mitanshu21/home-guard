@@ -12,7 +12,6 @@ from .rules import Detection, Zone
 
 log = logging.getLogger(__name__)
 COLORS = {"furniture": (0, 170, 255), "surface": (255, 200, 0), "danger": (60, 60, 255)}  # BGR
-LOST = (170, 170, 170)
 BOX = (120, 230, 80)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -32,15 +31,14 @@ def _tag(img: np.ndarray, text: str, org: tuple[int, int], color, scale: float =
 def annotate(frame: np.ndarray, zones, detections: list[Detection], alerts: list[str] | None = None) -> np.ndarray:
     """Translucent zones, bracketed boxes with labels, and a red banner for active alerts."""
     out, fill = frame.copy(), frame.copy()
+    zones = [z for z in zones if not z.lost]  # an outline of something out of view only confuses
     for z in zones:
-        if not z.lost:
-            cv2.fillPoly(fill, [_px(z.points, out.shape)], COLORS[z.kind])
+        cv2.fillPoly(fill, [_px(z.points, out.shape)], COLORS[z.kind])
     out = cv2.addWeighted(fill, 0.18, out, 0.82, 0)
     for z in zones:
         pts = _px(z.points, out.shape)
-        cv2.polylines(out, [pts], True, LOST if z.lost else COLORS[z.kind], 1 if z.lost else 2, cv2.LINE_AA)
-        label = f"{z.name.upper()}  {'LOST, last seen here' if z.lost else z.kind}"
-        _tag(out, label, (int(pts[:, 0].min()), int(pts[:, 1].min())), LOST if z.lost else COLORS[z.kind])
+        cv2.polylines(out, [pts], True, COLORS[z.kind], 2, cv2.LINE_AA)
+        _tag(out, f"{z.name.upper()}  {z.kind}", (int(pts[:, 0].min()), int(pts[:, 1].min())), COLORS[z.kind])
     for d in detections:
         (x1, y1), (x2, y2) = _px([d.box[:2], d.box[2:]], out.shape)
         k = max(10, (x2 - x1) // 5)

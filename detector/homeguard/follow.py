@@ -8,7 +8,7 @@ Two trackers check each other on a small grey copy of every analysed frame:
   things with few details, like a closed laptop, compared at the likely places. A match removes the drift flow collects
   and finds a zone again after it was hidden, out of the picture or lost.
 
-A zone neither can place is `lost`: it stays where it was last seen, still alerting there, until its look is found.
+A zone neither can place is `lost`: it is hidden and raises no alerts until its look is found again.
 Pet and child boxes are left out, because they move on their own.
 """
 

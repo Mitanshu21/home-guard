@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from homeguard.detection import to_subject
 from homeguard.rules import Detection, RuleEngine, Zone, in_polygon, overlap
 
@@ -69,3 +71,11 @@ def test_subject_mapping():
     assert to_subject("person", (0, 0.1, 0.2, 0.9), 0.45) is None
     assert to_subject("cat", (0, 0.1, 0.2, 0.9), 0.45) == "pet"
     assert to_subject("horse", (0, 0.1, 0.2, 0.9), 0.45) is None
+
+
+def test_a_lost_zone_raises_no_alert_until_it_is_found():
+    zone = Zone("z", "stairs", "danger", ((0, 0), (1, 0), (1, 1), (0, 1)), dwell=0)
+    engine, baby = RuleEngine((replace(zone, lost=True),)), [Detection("baby", (0.4, 0.4, 0.6, 0.6), 0.9)]
+    assert not any(engine.update(t, baby) for t in range(5))
+    engine.zones = (zone,)
+    assert [e.zone.name for e in engine.update(5, baby)] == ["stairs"]

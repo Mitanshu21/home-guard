@@ -1,4 +1,5 @@
 import shutil
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -14,6 +15,12 @@ def test_annotate_keeps_shape_and_draws():
     frame = np.zeros((360, 640, 3), np.uint8)
     out = media.annotate(frame, ZONES, [Detection("pet", (0.1, 0.6, 0.3, 0.9), 0.8)], ["Pet on sofa"])
     assert out.shape == frame.shape and out.any() and not frame.any()
+
+
+def test_a_lost_zone_is_not_drawn():
+    frame = np.zeros((360, 640, 3), np.uint8)
+    assert media.annotate(frame, ZONES, [], []).any()
+    assert not media.annotate(frame, [replace(ZONES[0], lost=True)], [], []).any()
 
 
 def test_crop_clamps_to_frame():

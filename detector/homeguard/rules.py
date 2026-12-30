@@ -102,6 +102,8 @@ class RuleEngine:
         """Feed one analysed frame. `motion(box)` returns the changed-pixel fraction in that box."""
         events = []
         for zone in self.zones:
+            if zone.lost:
+                continue  # nobody knows where it is now: an alert from its old place would be a guess
             for det in detections:
                 if det.subject not in zone.subjects or not self._hit(zone, det, motion):
                     continue

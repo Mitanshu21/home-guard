@@ -167,7 +167,7 @@ def test_a_jump_to_another_view_is_lost_at_once_and_found_again_wherever_it_is()
     run()
     for _ in range(12):
         z = run(scene=room(99))
-    assert z.lost and off(z, spot()) < 0.01  # stays where it was last seen, and still alerts there
+    assert z.lost and off(z, spot()) < 0.01  # stays where it was last seen
     assert run.f.lost(run.t, 1.0) == ["table"] and run.f.lost(run.t, 10.0) == []
     back = {"x": 640, "y": 250, "angle": 15.0}
     z = run(**back)

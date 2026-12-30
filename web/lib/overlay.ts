@@ -11,7 +11,6 @@ export interface Frame {
 export type LiveZone = [id: string, lost: 0 | 1, corners: number[]]; // x, y, x, y… in 1/10000
 
 export const ZONE_COLOR: Record<Kind, string> = { furniture: "#ffaa00", surface: "#00c8ff", danger: "#ff3c3c" };
-const LOST_COLOR = "#b4b4b4";
 const HOLD_MS = 1000; // without a newer frame, keep showing the last boxes this long
 
 const middle = (b: Box) => [(b[2] + b[4]) / 2, (b[3] + b[5]) / 2];
@@ -63,26 +62,24 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, zones: Z
   for (const z of zones) {
     if (!z.enabled) continue;
     const live = now.zones.find((n) => n[0] === z.id);
-    const lost = live?.[1] === 1;
+    if (live?.[1] === 1) continue; // lost: an outline of something out of view only confuses
     const flat = live ? live[2].map((v) => v / 10000) : z.points.flat();
     const xs = flat.filter((_, i) => i % 2 === 0).map((x) => x * w);
     const ys = flat.filter((_, i) => i % 2 === 1).map((y) => y * h);
     if (Math.max(...xs) < 0 || Math.min(...xs) > w || Math.max(...ys) < 0 || Math.min(...ys) > h) continue; // out of view
-    const color = lost ? LOST_COLOR : ZONE_COLOR[z.kind];
+    const color = ZONE_COLOR[z.kind];
     c.beginPath();
     xs.forEach((x, i) => {
       c.lineTo(x, ys[i] ?? 0);
     });
     c.closePath();
-    c.globalAlpha = lost ? 0 : 0.18;
+    c.globalAlpha = 0.18;
     c.fillStyle = color;
     c.fill();
     c.globalAlpha = 1;
     c.strokeStyle = color;
-    c.setLineDash(lost ? [8, 6] : []);
     c.stroke();
-    c.setLineDash([]);
-    tag(c, lost ? `${z.name}: lost, last seen here` : z.name, Math.max(0, Math.min(...xs)), Math.min(...ys), color);
+    tag(c, z.name, Math.max(0, Math.min(...xs)), Math.min(...ys), color);
   }
   for (const [subject, conf, x1, y1, x2, y2] of boxes) {
     c.strokeStyle = "#50e678";

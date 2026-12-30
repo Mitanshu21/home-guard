@@ -44,9 +44,9 @@ export default function CameraPage() {
       )}
       {camera?.view_changed_at && (
         <div className="card border-danger p-4 text-sm">
-          Some zones can't be found in the picture since {new Date(camera.view_changed_at).toLocaleString()}. They are marked “lost” in the
-          AI view and still alert where they were last seen. They come back by themselves once their spot is in view and lit again. If it
-          now looks different, delete the zone below and draw it again.
+          Some zones can't be found in the picture since {new Date(camera.view_changed_at).toLocaleString()}. They are hidden from the AI
+          view and raise no alerts. They come back by themselves once their spot is in view and lit again. If it now looks different, delete
+          the zone below and draw it again.
         </div>
       )}
       {view === "ai" ? (

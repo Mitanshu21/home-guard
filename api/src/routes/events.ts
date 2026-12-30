@@ -5,7 +5,7 @@ import type { Deps } from "../app.js";
 
 const Query = z.object({
   camera: z.string().uuid().optional(),
-  kind: z.enum(["furniture", "surface", "danger"]).optional(),
+  kind: z.enum(["furniture", "surface", "danger", "crying"]).optional(),
   status: z.enum(["pending", "sent", "failed", "suppressed"]).optional(),
   before: z.coerce.number().int().optional(), // cursor: events with a smaller id
   limit: z.coerce.number().int().min(1).max(200).default(50),

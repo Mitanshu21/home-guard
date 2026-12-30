@@ -76,12 +76,18 @@ def write_jpeg(path: Path, img: np.ndarray, quality: int = 85) -> float:
     return written
 
 
-def write_clip(path: Path, frames: list[np.ndarray], fps: float) -> bool:
-    """H.264 MP4 that browsers can play. Needs ffmpeg on PATH; returns False without it."""
+def write_clip(path: Path, frames: list[np.ndarray], fps: float, sound: bytes = b"") -> bool:
+    """H.264 MP4 that browsers can play. Needs ffmpeg on PATH; returns False without it.
+
+    `sound` is 16-bit mono at 16 kHz that ends with the last frame.
+    """
     if not frames or not shutil.which("ffmpeg"):
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
     h, w = frames[0].shape[:2]
+    pcm = path.with_suffix(".pcm")
+    if sound:
+        pcm.write_bytes(sound)
     cmd = [
         "ffmpeg",
         "-loglevel",
@@ -97,6 +103,7 @@ def write_clip(path: Path, frames: list[np.ndarray], fps: float) -> bool:
         str(fps),
         "-i",
         "-",
+        *(["-f", "s16le", "-ar", "16000", "-ac", "1", "-i", str(pcm), "-c:a", "aac"] if sound else []),
         "-vf",
         "scale=trunc(iw/2)*2:trunc(ih/2)*2",
         "-c:v",
@@ -112,6 +119,7 @@ def write_clip(path: Path, frames: list[np.ndarray], fps: float) -> bool:
     proc = subprocess.run(
         cmd, input=b"".join(f.tobytes() for f in frames if f.shape[:2] == (h, w)), capture_output=True, check=False
     )
+    pcm.unlink(missing_ok=True)
     if proc.returncode:
         log.error("clip encoding failed", extra={"error": proc.stderr.decode()[-300:]})
     return proc.returncode == 0

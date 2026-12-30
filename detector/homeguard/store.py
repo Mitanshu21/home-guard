@@ -133,6 +133,13 @@ class Store:
             (changed, camera_id, changed),
         )
 
+    def set_sound(self, camera_id: str, on: bool) -> None:
+        """Tell the dashboard whether the camera sends sound."""
+        self._one(
+            "update cameras set has_sound = %s where id = %s and has_sound is distinct from %s returning id",
+            (on, camera_id, on),
+        )
+
     def publish_detections(
         self, camera_id: str, age_s: float, detections: list[Detection], alerts: list[str], zones: Iterable[Zone] = ()
     ) -> None:

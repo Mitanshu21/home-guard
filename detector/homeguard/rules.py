@@ -17,7 +17,7 @@ class Detection:
 class Zone:
     id: str
     name: str
-    kind: str  # "furniture" | "surface" | "danger"
+    kind: str  # "furniture" | "surface" | "danger"; "crying" for something heard, which has no place
     points: tuple[tuple[float, float], ...]
     subjects: frozenset[str] = frozenset({"pet", "baby"})
     dwell: float | None = None
@@ -39,7 +39,9 @@ class Event:
     box: Box
     conf: float
     t: float
-    checked: bool = False  # a vision model has already looked at it
+    checked: bool = False  # a model has already looked at it, or it was heard
+    note: str = ""
+    alone: bool = False  # crying: a child is in view and no adult is
 
     @property
     def kind(self) -> str:
@@ -47,10 +49,14 @@ class Event:
 
     @property
     def severity(self) -> str:
+        if self.kind == "crying":
+            return "critical" if self.alone else "warning"
         return "warning" if self.kind == "furniture" and self.subject != "baby" else "critical"
 
     @property
     def title(self) -> str:
+        if self.kind == "crying":
+            return f"{self.subject.capitalize()} crying"
         what = {"furniture": "chewing or damaging the", "surface": "climbing on the", "danger": "near the"}[self.kind]
         return f"{self.subject.capitalize()} {what} {self.zone.name}"
 

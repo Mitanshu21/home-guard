@@ -56,7 +56,7 @@ def test_a_dead_worker_is_stopped_before_it_is_replaced(monkeypatch):
     stopping = Stopping()
     monkeypatch.setattr(service, "threading", type("T", (), {"Event": staticmethod(lambda: stopping)}))
 
-    service.serve(Settings(auto_zones=False))
+    service.serve(Settings(auto_zones=False, child_check=False, cry_alerts=False))  # no models to download
 
     assert len(made) == 2
     assert made[0].stop.is_set()  # shutdown only stops the replacement, so this came from the restart

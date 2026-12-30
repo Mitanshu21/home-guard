@@ -5,13 +5,13 @@ import { Suspense, useEffect, useState } from "react";
 import useSWRInfinite from "swr/infinite";
 import { EventRow } from "@/components/EventRow";
 import { KindBadge, StatusText } from "@/components/ui";
-import { api, fetcher, type HgEvent, KIND_LABEL, type Kind, media } from "@/lib/api";
+import { api, EVENT_LABEL, type EventKind, fetcher, type HgEvent, media } from "@/lib/api";
 
 type Page = { items: HgEvent[]; next: number | null };
 
 function Events() {
   const params = useSearchParams();
-  const [kind, setKind] = useState<Kind | "">("");
+  const [kind, setKind] = useState<EventKind | "">("");
   const [open, setOpen] = useState<HgEvent | null>(null);
   const key = (_i: number, prev: Page | null) =>
     prev && !prev.next ? null : `/events?limit=20${kind ? `&kind=${kind}` : ""}${prev?.next ? `&before=${prev.next}` : ""}`;
@@ -36,11 +36,11 @@ function Events() {
           <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
           <p className="text-sm text-neutral-500">Every detection, with its snapshot, clip and delivery status.</p>
         </div>
-        <select value={kind} onChange={(e) => setKind(e.target.value as Kind | "")} className="input w-48">
+        <select value={kind} onChange={(e) => setKind(e.target.value as EventKind | "")} className="input w-48">
           <option value="">All kinds</option>
-          {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+          {(Object.keys(EVENT_LABEL) as EventKind[]).map((k) => (
             <option key={k} value={k}>
-              {KIND_LABEL[k]}
+              {EVENT_LABEL[k]}
             </option>
           ))}
         </select>
@@ -72,7 +72,7 @@ function Events() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <KindBadge kind={open.kind}>{KIND_LABEL[open.kind]}</KindBadge>
+                <KindBadge kind={open.kind}>{EVENT_LABEL[open.kind]}</KindBadge>
                 <h2 className="mt-2 text-xl font-semibold">{open.title}</h2>
                 <p className="text-sm text-neutral-500">
                   {open.camera_name} · {new Date(open.created_at).toLocaleString()}

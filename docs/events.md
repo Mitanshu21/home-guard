@@ -24,11 +24,11 @@ within v1; a breaking change gets a new `schema` value.
 
 | Field | Values |
 |---|---|
-| `type` | `chewing` (zone kind `furniture`), `climbing` (`surface`), `danger_zone` (`danger`) |
+| `type` | `chewing` (zone kind `furniture`), `climbing` (`surface`), `danger_zone` (`danger`), `crying` (`crying`: heard, so `zone.id` is null and `zone.name` empty) |
 | `severity` | `warning`, `critical` |
 | `subject` | `pet`, `baby` |
 | `confidence` | detector score of the subject, 0 to 1 |
-| `note` | the confirm model's answer, empty when none ran |
+| `note` | the confirm model's answer, empty when none ran. For `crying`, who was in view |
 | `url`, `snapshot_url`, `clip_url` | only when `PUBLIC_URL` is set; media URLs need a session or an API key. `clip_url` is sent once the clip exists, so webhooks usually leave it out |
 
 ## 1. Webhooks (push)

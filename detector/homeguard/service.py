@@ -13,6 +13,7 @@ from .detection import DETECTORS
 from .people import make_people
 from .privacy import FaceBlur
 from .settings import Settings
+from .sound import CrySound
 from .store import Store
 from .watch import make_look
 from .worker import CameraWorker
@@ -28,6 +29,7 @@ def serve(s: Settings) -> None:
     scanner = Scanner(s) if s.auto_zones else None
     blur = FaceBlur(s) if s.blur_faces else None
     people, look = make_people(s), make_look(s)
+    cry = CrySound(s) if s.cry_alerts else None
     workers: dict[str, CameraWorker] = {}
 
     def health() -> dict:
@@ -49,14 +51,16 @@ def serve(s: Settings) -> None:
                         workers.pop(cid).stop.set()  # removed, disabled or another address: reconnect
                 for cid in wanted.keys() - workers.keys():
                     workers[cid] = CameraWorker(
-                        wanted[cid], s, store, detector, confirm, pool, scanner, blur, people, look
+                        wanted[cid], s, store, detector, confirm, pool, scanner, blur, people, look, cry
                     )
                     workers[cid].start()
             for cid, w in list(workers.items()):
                 if not w.is_alive() and not w.stop.is_set():
                     log.error("camera worker died, restarting", extra={"camera": w.cam.name})
                     w.stop.set()  # ends its stream reader, which would otherwise keep decoding forever
-                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool, scanner, blur, people, look)
+                    workers[cid] = CameraWorker(
+                        w.cam, s, store, detector, confirm, pool, scanner, blur, people, look, cry
+                    )
                     workers[cid].start()
             stopping.wait(s.reload_interval_s)
         for w in workers.values():

@@ -20,6 +20,7 @@ from .people import People, SmallPeople
 from .pipeline import Pipeline, Step
 from .rules import Event
 from .settings import Settings
+from .sound import Ears, Listener, Score
 from .store import CameraConfig, Store
 from .watch import Look, Watch
 
@@ -36,6 +37,7 @@ class _Clip:
     frames: list[np.ndarray]
     event_id: Future
     name: str
+    sound: bytes | None = None  # None: no sound wanted. Only crying is stored with sound
 
 
 @dataclass(eq=False)
@@ -50,18 +52,21 @@ class CameraWorker(threading.Thread):
     blur: Callable[[np.ndarray], np.ndarray] | None = None  # face blur, applied before anything else sees the frame
     people: Callable[[], People | SmallPeople] | None = None
     look: Look | None = None
+    cry: Score | None = None
     stop: threading.Event = field(default_factory=threading.Event)
     last_frame: float = field(default_factory=time.time)  # start "fresh" so a slow first connect isn't stale
 
     fps: float = 0.0  # set when it starts
+    _sound: bool | None = None  # what the database says about the camera's sound, None: not known
+    _seen_frame: bool = False
     _zones_lost: bool | None = None  # None: whatever an earlier run left in the database
 
     def __post_init__(self) -> None:
         threading.Thread.__init__(self, name=f"camera-{self.cam.name}", daemon=True)
 
-    def source(self) -> str:
-        if self.s.go2rtc_rtsp:
-            return f"{self.s.go2rtc_rtsp}/{self.cam.id}"
+    def source(self, part: str = "video") -> str:
+        if self.s.go2rtc_rtsp:  # only that part, so sound that comes and goes never touches the video
+            return f"{self.s.go2rtc_rtsp}/{self.cam.id}?{part}"
         if self.cam.source == "push":  # a phone browser pushes frames to the API
             return f"{self.s.push_base_url}/internal/push/{self.cam.id}.mjpeg"
         return self.cam.source
@@ -77,6 +82,9 @@ class CameraWorker(threading.Thread):
             people=self.people() if self.people else None,
             watch=Watch(self.look) if self.look else None,
         )
+        ears = self._listener()
+        if ears:
+            pipe.cry = ears.ears.crying
         follower = pipe.follower
         if follower:
             follower.set_zones(cam.zones + cam.off)
@@ -87,7 +95,7 @@ class CameraWorker(threading.Thread):
         next_places = 0.0
         log.info("camera started", extra={"camera": self.cam.name, "zones": len(self.cam.zones)})
         for t, frame in camera.frames(self.source(), fps, live=True, stop=self.stop):
-            self.last_frame = time.time()
+            self.last_frame, self._seen_frame = time.time(), True
             if self.cam is not cam:  # zones edited, scanned or stored in a new place
                 cam = self.cam
                 pipe.zones = pipe.engine.zones = cam.zones
@@ -118,16 +126,21 @@ class CameraWorker(threading.Thread):
                 clip.frames.append(step.view)
             for clip in [c for c in clips if t >= c.until]:
                 clips.remove(clip)
+                if ears and clip.sound is not None:
+                    clip.sound = ears.ears.last(len(clip.frames) / fps)
                 self.pool.submit(self._save_clip, clip)
             for event in step.events:
                 stamp = f"{time.strftime('%Y%m%d-%H%M%S')}-{event.kind}-{event.subject}"
                 crops = [media.crop(f, event.box) for f in raw]
                 future = self.pool.submit(self._record, event, step.view, crops, stamp)
-                clips.append(_Clip(t + self.s.clip_post_s, list(history), future, stamp))
+                clips.append(
+                    _Clip(t + self.s.clip_post_s, list(history), future, stamp, b"" if event.kind == "crying" else None)
+                )
             # Every analysed frame, or the AI view stutters; shrunk because it is written so often.
             media.write_jpeg(self._path("live", f"{self.cam.id}.jpg"), media.fit(step.view, PREVIEW_WIDTH), 75)
             if t >= next_raw:
                 next_raw = t + self.s.preview_interval_s
+                self._note_sound(ears)
                 saved = media.write_jpeg(self._path("live", f"{self.cam.id}.raw.jpg"), frame, 75)  # for the zone editor
                 if follower:
                     follower.add_still(int(saved), frame)
@@ -141,6 +154,25 @@ class CameraWorker(threading.Thread):
 
     def _follower(self) -> Follower | None:
         return Follower(self.s.media_dir / "view" / f"{self.cam.id}.npz") if self.s.follow_view else None
+
+    def _listener(self) -> Listener | None:
+        if self.cry is None or self.cam.source == "push" or self.source().isdigit():  # these send pictures only
+            return None
+        video = lambda: time.time() - self.last_frame < 3 and self._seen_frame  # noqa: E731
+        listener = Listener(self.source("audio"), Ears(self.cry, self.s.cry_score), self.stop, video)
+        listener.start()
+        return listener
+
+    def _note_sound(self, listener: Listener | None) -> None:
+        on = listener.on if listener else False if self.cry else None
+        if on is None or on == self._sound:
+            return
+        try:
+            self.store.set_sound(self.cam.id, on)
+            self._sound = on
+            log.info("camera sound", extra={"camera": self.cam.name, "on": on})
+        except Exception:
+            log.exception("storing whether the camera has sound failed", extra={"camera": self.cam.name})
 
     def _keep_places(self, follower: Follower, t: float) -> None:
         """Store zones that came to rest somewhere else, and show or clear the notice about lost ones."""
@@ -180,7 +212,7 @@ class CameraWorker(threading.Thread):
         return path.relative_to(self.s.media_dir).as_posix()
 
     def _record(self, event: Event, view: np.ndarray, crops: list[np.ndarray], stamp: str) -> int:
-        ok, note = (True, "") if event.checked else self.confirm(event.kind, event.subject, crops)
+        ok, note = (True, event.note) if event.checked else self.confirm(event.kind, event.subject, crops)
         snapshot = self._path("snapshots", f"{self.cam.id}/{stamp}.jpg")
         media.write_jpeg(snapshot, view)
         event_id = self.store.insert_event(self.cam.id, event, note, self._rel(snapshot), suppressed=not ok)
@@ -200,5 +232,5 @@ class CameraWorker(threading.Thread):
 
     def _save_clip(self, clip: _Clip) -> None:
         path = self._path("clips", f"{self.cam.id}/{clip.name}.mp4")
-        if media.write_clip(path, clip.frames, self.fps):
+        if media.write_clip(path, clip.frames, self.fps, clip.sound or b""):
             self.store.attach_clip(clip.event_id.result(), self._rel(path))

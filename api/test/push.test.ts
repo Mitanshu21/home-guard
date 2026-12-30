@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Sql } from "../src/db.js";
-import { streamSource } from "../src/go2rtc.js";
+import { streamSources } from "../src/go2rtc.js";
 import { app as build, freshDb, loggedIn } from "./setup.js";
 
 let sql: Sql;
@@ -85,12 +85,18 @@ describe("phone cameras", () => {
 
 describe("go2rtc sources", () => {
   it("passes RTSP through and transcodes HTTP, files and phone cameras", () => {
-    expect(streamSource("c1", "rtsp://u:p@10.0.0.5:554/stream2", "http://api:4000")).toBe("rtsp://u:p@10.0.0.5:554/stream2");
-    expect(streamSource("c1", "rtmp://10.0.0.6/live/cam", "http://api:4000")).toBe("rtmp://10.0.0.6/live/cam");
-    expect(streamSource("c1", "http://10.0.0.7:8080/video", "http://api:4000")).toBe(
+    expect(streamSources("c1", "rtsp://u:p@10.0.0.5:554/stream2", "http://api:4000")).toEqual(["rtsp://u:p@10.0.0.5:554/stream2"]);
+    expect(streamSources("c1", "rtmp://10.0.0.6/live/cam", "http://api:4000")).toEqual(["rtmp://10.0.0.6/live/cam"]);
+    expect(streamSources("c1", "http://10.0.0.7:8080/video", "http://api:4000")).toEqual([
       "ffmpeg:http://10.0.0.7:8080/video#input=live#video=h264",
-    );
-    expect(streamSource("c1", "/samples/demo-room.mp4", "http://api:4000")).toBe("ffmpeg:/samples/demo-room.mp4#video=h264");
-    expect(streamSource("c1", "push", "http://api:4000")).toBe("ffmpeg:http://api:4000/internal/push/c1.mjpeg#input=live#video=h264");
+      "ffmpeg:http://10.0.0.7:8080/audio.wav#input=sound#audio=opus",
+    ]);
+    expect(streamSources("c1", "http://10.0.0.8/mjpg/stream", "http://api:4000")).toEqual([
+      "ffmpeg:http://10.0.0.8/mjpg/stream#input=live#video=h264",
+    ]);
+    expect(streamSources("c1", "/samples/demo-room.mp4", "http://api:4000")).toEqual([
+      "ffmpeg:/samples/demo-room.mp4#video=h264#audio=opus",
+    ]);
+    expect(streamSources("c1", "push", "http://api:4000")).toEqual(["ffmpeg:http://api:4000/internal/push/c1.mjpeg#input=live#video=h264"]);
   });
 });

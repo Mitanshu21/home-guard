@@ -147,6 +147,25 @@ describe("cameras and zones", () => {
     await sql`delete from zones where id = ${auto?.id ?? ""}`;
   });
 
+  it("shows crying, which has no zone, and offers it only for events", async () => {
+    await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, status)
+              values (${cameraId}, '', 'crying', 'baby', 'critical', 0.8, 'sent')`;
+    const { items } = (await api("GET", "/api/events?kind=crying")).json();
+    expect(items).toMatchObject([{ title: "Baby crying", kind: "crying", zone_id: null, zone_name: "" }]);
+    const cot = {
+      name: "cot",
+      kind: "crying",
+      points: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+    };
+    expect((await api("POST", `/api/cameras/${cameraId}/zones`, cot)).statusCode).toBe(400);
+    expect((await api("GET", "/api/cameras")).json()[0]).toHaveProperty("has_sound", null);
+    await sql`delete from events where kind = 'crying'`;
+  });
+
   it("lists events with a cursor and serves their snapshots", async () => {
     for (let i = 0; i < 3; i++)
       await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, snapshot, status)

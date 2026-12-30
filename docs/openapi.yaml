@@ -96,7 +96,7 @@ paths:
       summary: Stored events, newest first
       parameters:
         - { name: camera, in: query, schema: { type: string, format: uuid } }
-        - { name: kind, in: query, schema: { $ref: "#/components/schemas/ZoneKind" } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/EventKind" } }
         - { name: status, in: query, schema: { type: string, enum: [pending, sent, failed, suppressed] } }
         - { name: before, in: query, description: "Cursor: the next value of the previous page", schema: { type: integer } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
@@ -183,8 +183,9 @@ components:
       allOf:
         - { $ref: "#/components/schemas/CameraInput" }
         - type: object
-          properties: { id: { type: string, format: uuid }, created_at: { type: string, format: date-time } }
+          properties: { id: { type: string, format: uuid }, created_at: { type: string, format: date-time }, has_sound: { type: [boolean, "null"], description: "Whether the camera sends sound; null until the detector knows" } }
     ZoneKind: { type: string, enum: [furniture, surface, danger], description: "chewing, climbing, danger zone" }
+    EventKind: { type: string, enum: [furniture, surface, danger, crying], description: "a zone kind, or crying: heard, so it has no zone" }
     ZoneInput:
       type: object
       required: [name, kind, points]
@@ -229,14 +230,14 @@ components:
       properties:
         schema: { const: home-guard.event.v1 }
         id: { type: string, example: evt_1042 }
-        type: { type: string, enum: [chewing, climbing, danger_zone] }
+        type: { type: string, enum: [chewing, climbing, danger_zone, crying] }
         severity: { type: string, enum: [warning, critical] }
         subject: { type: string, enum: [pet, baby] }
         confidence: { type: number }
         title: { type: string }
         note: { type: string }
         camera: { type: object, properties: { id: { type: string }, name: { type: string } } }
-        zone: { type: object, properties: { id: { type: [string, "null"] }, name: { type: string }, kind: { $ref: "#/components/schemas/ZoneKind" } } }
+        zone: { type: object, properties: { id: { type: [string, "null"] }, name: { type: string }, kind: { $ref: "#/components/schemas/EventKind" } } }
         created_at: { type: string, format: date-time }
         url: { type: string }
         snapshot_url: { type: string }

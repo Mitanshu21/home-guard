@@ -16,6 +16,7 @@ over the API's and dashboard's production npm packages and `pip-licenses` over t
 | [D-FINE](https://github.com/Peterande/D-FINE) N and S COCO weights, exported to ONNX by `.github/workflows/export.yml` (models branch) | detecting pets and people (default: N) | Apache-2.0 |
 | [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) nano, tiny, s weights (ONNX, release 0.1.1rc0) | finding furniture for automatic zones (tiny), optional live detector | Apache-2.0 |
 | [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) base weights ([ONNX export](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX)) and phrases encoded with them (`child_text.npz`) | telling children from adults | Apache-2.0 |
+| [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) weights ([ONNX export](https://huggingface.co/zeropointnine/yamnet-onnx)) | hearing crying | Apache-2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | running the models | MIT |
 | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) weights | face blur (off by default) | MIT |
 | OpenCV (`opencv-python-headless`) | image processing, face detector, video decoding | Apache-2.0 (bundles LGPL FFmpeg libraries) |
@@ -54,7 +55,7 @@ Installed only when named in `DETECTOR_EXTRAS` or `pip install ".[…]"`.
 
 | Files | Source | Licence |
 |---|---|---|
-| `docs/demo/pet-chewing-plant.gif`, `pet-biting-pumpkin.gif`, `child-window-sill.gif`, `child-stairs.gif` (all in `docs/demo`) | annotated from Pexels videos [8056263](https://www.pexels.com/video/a-pet-dog-chewing-on-plant-leaves-8056263/), [5430716](https://www.pexels.com/video/a-puppy-biting-and-licking-a-pumpkin-5430716/), [6952582](https://www.pexels.com/video/little-girl-playing-by-the-window-6952582/) (by Kampus Production, Polina Kovaleva and Artem Podrez) and [4555394](https://www.pexels.com/video/a-kid-running-upstairs-4555394/) | [Pexels licence](https://www.pexels.com/license/), not AGPL |
+| `docs/demo/pet-chewing-plant.gif`, `pet-biting-pumpkin.gif`, `child-window-sill.gif`, `child-crying.gif`, `child-stairs.gif` (all in `docs/demo`) | annotated from Pexels videos [8056263](https://www.pexels.com/video/a-pet-dog-chewing-on-plant-leaves-8056263/), [5430716](https://www.pexels.com/video/a-puppy-biting-and-licking-a-pumpkin-5430716/), [6952582](https://www.pexels.com/video/little-girl-playing-by-the-window-6952582/) (by Kampus Production, Polina Kovaleva and Artem Podrez), [4586690](https://www.pexels.com/video/a-crying-baby-4586690/) (by Paul Dominique Rimando) and [4555394](https://www.pexels.com/video/a-kid-running-upstairs-4555394/) | [Pexels licence](https://www.pexels.com/license/), not AGPL |
 | `samples/demo-room.mp4` | drawn room with darknet's `data/dog.jpg` | dog photo public domain (darknet); the rest home-guard's |
 | `docs/demo/*.png` | screenshots of home-guard | home-guard's |
 

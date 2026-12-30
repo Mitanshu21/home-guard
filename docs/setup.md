@@ -70,6 +70,16 @@ On a Mac with Apple silicon the script also turns on a local vision model (Qwen3
 
 It needs about 7 GB of memory while running. For a Mac with 16 GB, set `DETECTOR_WATCH_MODEL=mlx-community/Qwen3.5-4B-MLX-4bit` (4 GB); `DETECTOR_WATCH_NATIVE=none` turns it off. Without a Mac, `DETECTOR_WATCH=ollama` asks a model served by [Ollama](https://ollama.com); that route is not measured.
 
+### Crying
+
+Nothing to set up: if a camera sends sound, home-guard listens for crying. The camera's page says so when it sends none, and everything else works without it. home-guard looks for sound again at least every 5 minutes, so you can turn a microphone on later.
+
+- **RTSP cameras** (Tapo and others): turn the microphone on in the camera's app.
+- **IP Webcam on Android**: home-guard reads the phone's sound from `/audio.wav` next to the `/video` address you entered. Sound must be on in the app.
+- **A phone's browser** sends pictures only, so it has no crying alerts.
+
+A child in view with no adult makes the alert critical. With an adult there, or with nobody in view, it is a warning, so a channel set to critical alerts only skips it.
+
 ## Configuration
 
 All settings are environment variables, validated at start-up (zod in the API, pydantic in the detector).
@@ -92,6 +102,8 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | `DETECTOR_AUTO_DANGER` | true | Also look for stairs and stoves with Grounding DINO; needs the `autozones` extra and downloads about 700 MB from Hugging Face on the first scan. Skipped with a warning without it |
 | `DETECTOR_DEVICE` | cpu | ONNX: `cpu`, `cuda`, `tensorrt`, `openvino`, `coreml`; empty picks the fastest installed. PyTorch options: `cpu`, `cuda`, `mps` |
 | `DETECTOR_BLUR_FACES` | false | Pixelate faces before anything is stored, shown or sent ([security](security.md)) |
+| `DETECTOR_CRY_ALERTS` | true | Listen for crying on cameras that send sound. `false`: never open the sound |
+| `DETECTOR_CRY_SCORE` | 0.2 | How much a second must sound like crying, 0 to 1. Lower finds more crying but also takes more cats for babies: [numbers](accuracy.md#crying) |
 | `DETECTOR_CHILD_CHECK` | true | Tell children from adults, legs and shoes by their looks, with SigLIP 2. `false`: use the size rule below |
 | `DETECTOR_WATCH` | none | `ollama` or `mlx`: spot chewing and climbing anywhere, without zones. [deploy/detector-mac.sh](../deploy/detector-mac.sh) sets `mlx` |
 | `DETECTOR_WATCH_MODEL` | - | mlx: `mlx-community/Qwen3.5-9B-MLX-4bit` (default). Ollama: `qwen3-vl` (default) |

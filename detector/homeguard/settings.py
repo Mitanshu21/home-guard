@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     watch: Literal["none", "mlx", "ollama"] = "none"  # local vision model that spots chewing and climbing anywhere
     watch_model: str = ""  # mlx: Qwen3.5 9B, ollama: qwen3-vl
     pet_toys: str = "ball,toy,bone,treat,food,bowl,stick,leash"  # things a pet may have in its mouth
+    cry_alerts: bool = True  # listen for crying on cameras that send sound (YAMNet)
+    cry_score: float = 0.2  # how much a second must sound like crying, 0 to 1
     blur_faces: bool = False  # pixelate faces in everything stored, shown or sent to a confirm model
     confirm_provider: Literal["none", "claude", "ollama", "mlx"] = "none"
     confirm_model: str = ""

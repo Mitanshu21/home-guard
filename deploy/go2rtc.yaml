@@ -7,6 +7,8 @@ webrtc:
   listen: ""   # live view uses MSE over the API's websocket proxy; no extra ports to open
 # HTTP cameras (phones) are converted to H.264. go2rtc's own settings, but a full picture every 15 frames instead of 50:
 # a viewer or a reconnecting detector waits for one, which took 10 s with a phone sending 5 frames a second.
+# FFmpeg studies sound for 5 s before passing it on, and the live view waits for that. A WAV header needs no study.
 ffmpeg:
+  sound: "-probesize 1024 -analyzeduration 0 -fflags nobuffer -flags low_delay -i {input}"
   live: "-fflags nobuffer -flags low_delay -use_wallclock_as_timestamps 1 -i {input}"
   h264: "-c:v libx264 -g 15 -profile:v high -level:v 4.1 -preset:v superfast -tune:v zerolatency -pix_fmt:v yuv420p"

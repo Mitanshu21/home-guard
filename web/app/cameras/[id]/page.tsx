@@ -49,6 +49,9 @@ export default function CameraPage() {
           the zone below and draw it again.
         </div>
       )}
+      {camera?.has_sound === false && (
+        <p className="text-sm text-neutral-400">This camera sends no sound, so crying alerts are off for it. Everything else works.</p>
+      )}
       {view === "ai" ? (
         <AiView cameraId={id} />
       ) : (

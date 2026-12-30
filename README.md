@@ -1,6 +1,6 @@
 # home-guard
 
-**Home cameras that say what is wrong: "Pet chewing or damaging the plant", "Baby climbing on the window sill".** Ordinary cameras report that something moved. home-guard sends an alert only when a pet or small child does something risky, and names it. It runs on your own computer, with no cloud needed.
+**Home cameras that say what is wrong: "Pet chewing or damaging the plant", "Baby climbing on the window sill", "Baby crying".** Ordinary cameras report that something moved. home-guard sends an alert only when a pet or small child does something risky or a baby cries, and says which. It runs on your own computer, with no cloud needed.
 
 <table>
 <tr>
@@ -13,7 +13,7 @@
 </tr>
 <tr>
 <td align="center"><img src="docs/demo/child-window-sill.gif" height="300" alt="A small girl stands on a high window sill and an alert names the window sill"></td>
-<td><img src="docs/demo/child-stairs.gif" alt="A small child climbs stairs inside a danger zone and two alerts appear"></td>
+<td><img src="docs/demo/child-crying.gif" alt="A newborn cries and the alert Baby crying appears"><br><b>Crying</b>, heard by the camera's microphone<br><sub>Alert: "Baby crying"</sub><br><br><img src="docs/demo/child-stairs.gif" alt="A small child climbs stairs inside a danger zone and two alerts appear"></td>
 </tr>
 <tr>
 <td><b>Up on the window sill</b><br><sub>Alert: "Baby climbing on the window sill"</sub></td>
@@ -23,7 +23,7 @@
 
 <sub>Real output on free [Pexels](https://www.pexels.com/license/) videos, made with [eval/readme_gifs.py](eval/readme_gifs.py) on a Mac. Only the stairs clip has a drawn zone. Sources: [THIRD_PARTY.md](THIRD_PARTY.md#media-in-this-repository).</sub>
 
-> **A helper, not a replacement for supervision.** It misses things and raises false alarms. On 47 stock clips it caught 4 of 7 pets chewing something that wasn't theirs and 9 of 10 climbing children, and gave a wrong alert in 6 of 27 clips that should have stayed silent. It has not been tested on a real balcony. [Full results](docs/accuracy.md)
+> **A helper, not a replacement for supervision.** It misses things and raises false alarms. On 47 stock clips it caught 4 of 7 pets chewing something that wasn't theirs and 9 of 10 climbing children, and gave a wrong alert in 6 of 27 clips that should have stayed silent. Loud speech or a TV near the camera can hide crying. It has not been tested on a real balcony. [Full results](docs/accuracy.md)
 
 ## How it works
 
@@ -33,9 +33,11 @@
 
 **Zones** work alongside this: stairs, a stove, a balcony door. A pet or child stepping in raises an alert after half a second. Sofas, beds, chairs and tables are found automatically, and zones follow their things when the camera moves. A zone that can't be found is hidden and raises no alerts until it is found again.
 
-Step 3 needs a Mac with Apple silicon and about 7 GB of free memory (a 4 GB model is an option), or a model served by Ollama, which is not measured yet. Steps 1 and 2 and the zones run on any x86-64 or ARM64 machine, in Docker.
+**Sound** is separate from the video. If the camera sends it, a small model (YAMNet) listens for crying, and 2.4 seconds of it within 5 raise an alert whose clip has the sound. A child in view with no adult makes it critical; otherwise it is a warning. Cameras without sound work the same, minus this alert, and their page says so.
 
-Every alert comes with a snapshot and an 8-second clip, as a push message (ntfy, Telegram), a signed webhook or a live event stream. home-guard has no sound detection, so it does not notice crying.
+Step 3 needs a Mac with Apple silicon and about 7 GB of free memory (a 4 GB model is an option), or a model served by Ollama, which is not measured yet. Steps 1 and 2, the zones and the crying alert run on any x86-64 or ARM64 machine, in Docker.
+
+Every alert comes with a snapshot and an 8-second clip, as a push message (ntfy, Telegram), a signed webhook or a live event stream.
 
 ## Quick start
 

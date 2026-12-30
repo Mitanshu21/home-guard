@@ -32,6 +32,10 @@ MODELS = {  # name: (url, sha256). YOLOX COCO mAP 50:95 from its README: nano 25
         "dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_fp16.onnx",
         "a1959f7bd3993a607e48839f6d01e25b876fe76afda301b028b78eef68aabd95",
     ),
+    "yamnet": (  # YAMNet (Apache 2.0): sounds, used to hear crying. Same output as Google's own TFLite file
+        "https://huggingface.co/zeropointnine/yamnet-onnx/resolve/ac2ca3bd45d12ec1f19f1144205ea529b4e9dedf/yamnet.onnx",
+        "1510041dce24a2e9e84ec546807ac408ae496da6d1ed41bc3ccba649623f8e19",
+    ),
     "yunet": (  # OpenCV Zoo face detector (MIT), for blurring faces
         "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
         "face_detection_yunet_2023mar.onnx",

@@ -18,6 +18,24 @@ How far to trust this: 19 of the 47 clips were also used while building the feat
 
 New clips, by Pexels id. Pets, should alert: 8056263, 8056277, 11622182, 11622180, 5430716, 4772983, 7367907. Pets, silent: 8731187, 10660961, 7801445, 5481757, 6173829, 7297313, 5229783, 9631749. Children, should alert: 6952582, 8426485, 8426767, 8426779, 8426486, 5600128. Children, silent: 6952258, 6952531, 8439481, Mixkit 25525. Unclear: 4539967, 7218705, 8426493. The other 19 are in [eval/clips.json](../eval/clips.json).
 
+## Crying
+
+Measured on Dec 30, 2026 with YAMNet and the default settings (score 0.2 in at least 5 of the last 10 looks, about 5 s).
+
+| Sound | Alerts |
+|---|---|
+| **40 recordings of crying babies** ([ESC-50](https://github.com/karolpiczak/ESC-50), 5 s each) | 33 |
+| The same, 20 dB quieter | 32 |
+| The same, 30 dB quieter | 23 |
+| The same, with film speech 10 dB quieter than the crying | 14 |
+| The same, with film speech as loud as the crying | 2 |
+| **1,960 other sounds** from ESC-50, such as laughing, dogs, cats and sirens | 1 (a cat) |
+| **Five films, 136 minutes** (Sintel, Big Buck Bunny, Tears of Steel, His Girl Friday, 11 minutes of Night of the Living Dead) | 0 |
+
+**Loud speech or a TV near the camera hides crying.** With `DETECTOR_CRY_SCORE=0.1` it finds 35 of the 40, and 16 with the quieter speech, but raises 5 wrong alerts on the other sounds, 3 of them cats. The setting was chosen on these same recordings, so expect somewhat worse at home. It was not tested with a real baby and a real camera microphone.
+
+On one CPU thread, 5 s of sound take about 19 ms.
+
 ## Accuracy test: alerts from zones
 
 `homeguard-detector eval` runs the real pipeline on labelled clips and reports, per alert type, precision (the share of alerts that were right), recall (the share of real events that raised an alert) and false alarms per hour of footage. The clips are [free Pexels videos](https://www.pexels.com/license/); [`eval/clips.json`](../eval/clips.json) lists each one's source page, zones, labelled spans, and why 14 candidates were left out. Clips are downloaded at test time, never committed. Run it from the Actions tab (workflow "eval"); results land on the `eval-results` branch. Locally: `python eval/fetch.py`, then `homeguard-detector eval eval/clips.json --clips eval/.cache --detectors onnx:dfine-n,onnx:yolox-tiny`.
@@ -71,4 +89,5 @@ Not tested: a phone's browser as the camera (camera access, HTTPS certificate tr
 - **Missed events:** dark rooms and infrared, subjects hidden behind furniture or far from the camera, babies lying down or crawling (often not detected as a person), motion below the threshold.
 - **False alarms:** a flat image can't tell "on the table" from "behind the table", and a small adult can pass for a child. Careful zones, a camera mounted high and a confirm model reduce both.
 - **Following zones** needs something to recognise. Zones are lost in the dark, when the camera jumps to a view it hasn't seen, or when a thing is turned so far that it looks different; they raise no alerts until they are found again. If one stays lost, delete it and draw it again. A thing carried out of the room leaves its zone behind. So far this has only been measured in simulations made from real and drawn pictures, not on hours of real moving footage.
+- **Crying** is missed behind loud speech or a TV, and a cat can pass for a baby: [numbers](#crying). The browser of a phone sends no sound.
 - **Children are told from adults by a picture model** (SigLIP 2) that looks at each person. It was checked on 170 labelled crops from 21 clips, not on a real nursery camera, and older children may count as adults.

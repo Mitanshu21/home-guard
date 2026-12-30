@@ -1,6 +1,6 @@
 "use client";
 
-import { type HgEvent, KIND_LABEL, media } from "@/lib/api";
+import { EVENT_LABEL, type HgEvent, media } from "@/lib/api";
 import { KindBadge, StatusText, timeAgo } from "./ui";
 
 export function EventRow({ e, onOpen }: { e: HgEvent; onOpen?: (e: HgEvent) => void }) {
@@ -12,7 +12,7 @@ export function EventRow({ e, onOpen }: { e: HgEvent; onOpen?: (e: HgEvent) => v
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <KindBadge kind={e.kind}>{KIND_LABEL[e.kind]}</KindBadge>
+          <KindBadge kind={e.kind}>{EVENT_LABEL[e.kind]}</KindBadge>
           {e.severity === "critical" && <span className="text-xs font-semibold text-danger">CRITICAL</span>}
           {!e.acknowledged_at && e.status !== "suppressed" && <span className="size-2 rounded-full bg-detect" title="New" />}
         </div>

@@ -1,4 +1,5 @@
 export type Kind = "furniture" | "surface" | "danger";
+export type EventKind = Kind | "crying";
 export type Subject = "pet" | "baby";
 
 export interface Camera {
@@ -11,6 +12,7 @@ export interface Camera {
   zones_scanned_at: string | null;
   scan_requested: boolean;
   view_changed_at: string | null;
+  has_sound: boolean | null; // null: not known yet
 }
 export interface CameraStatus {
   preview_age_s: number | null;
@@ -35,7 +37,7 @@ export interface HgEvent {
   camera_id: string;
   camera_name: string;
   zone_name: string;
-  kind: Kind;
+  kind: EventKind;
   subject: Subject;
   title: string;
   severity: "warning" | "critical";
@@ -72,7 +74,7 @@ export interface Stats {
   suppressed_24h: number;
   failed_24h: number;
   unacknowledged: number;
-  by_kind: Partial<Record<Kind, number>>;
+  by_kind: Partial<Record<EventKind, number>>;
 }
 
 export class ApiError extends Error {
@@ -104,3 +106,4 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 export const fetcher = <T>(path: string) => api<T>(path);
 export const media = (path: string) => `/api/media/${path}`;
 export const KIND_LABEL: Record<Kind, string> = { furniture: "Chewing / damage", surface: "Climbing", danger: "Danger zone" };
+export const EVENT_LABEL: Record<EventKind, string> = { ...KIND_LABEL, crying: "Crying" };

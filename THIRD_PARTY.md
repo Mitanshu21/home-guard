@@ -54,8 +54,8 @@ Installed only when named in `DETECTOR_EXTRAS` or `pip install ".[…]"`.
 
 | Files | Source | Licence |
 |---|---|---|
-| `docs/demo/pexels-cat-chair.gif`, `docs/demo/pexels-child-stairs.gif` | annotated from Pexels videos [6853903](https://www.pexels.com/video/a-ginger-cat-jumping-up-and-down-a-chair-6853903/) and [4555394](https://www.pexels.com/video/a-kid-running-upstairs-4555394/) | [Pexels licence](https://www.pexels.com/license/), not AGPL |
-| `docs/demo/detection-demo.gif`, `samples/demo-room.mp4` | drawn room with darknet's `data/dog.jpg` | dog photo public domain (darknet); the rest home-guard's |
+| `docs/demo/pet-chewing-plant.gif`, `pet-biting-pumpkin.gif`, `child-window-sill.gif`, `child-stairs.gif` (all in `docs/demo`) | annotated from Pexels videos [8056263](https://www.pexels.com/video/a-pet-dog-chewing-on-plant-leaves-8056263/), [5430716](https://www.pexels.com/video/a-puppy-biting-and-licking-a-pumpkin-5430716/), [6952582](https://www.pexels.com/video/little-girl-playing-by-the-window-6952582/) (by Kampus Production, Polina Kovaleva and Artem Podrez) and [4555394](https://www.pexels.com/video/a-kid-running-upstairs-4555394/) | [Pexels licence](https://www.pexels.com/license/), not AGPL |
+| `samples/demo-room.mp4` | drawn room with darknet's `data/dog.jpg` | dog photo public domain (darknet); the rest home-guard's |
 | `docs/demo/*.png` | screenshots of home-guard | home-guard's |
 
 The eval clips are downloaded at test time and never committed.

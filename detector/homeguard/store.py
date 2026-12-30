@@ -159,7 +159,7 @@ class Store:
                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
             (
                 camera_id,
-                event.zone.id,
+                event.zone.id or None,
                 event.zone.name,
                 event.kind,
                 event.subject,

@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 claude = ["anthropic>=1.0"]
+mac = ["mlx-vlm>=0.8.6"]  # local vision model on Apple silicon (MIT)
 yolo = ["ultralytics>=8.4"]  # AGPL-3.0
 rfdetr = ["rfdetr>=1.14"]
 autozones = ["transformers>=4.51"]
@@ -31,6 +32,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["homeguard*"]
+
+[tool.setuptools.package-data]
+homeguard = ["*.npz"]
 
 [tool.ruff]
 line-length = 120

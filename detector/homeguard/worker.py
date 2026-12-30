@@ -16,10 +16,12 @@ from .confirm import Confirmer
 from .detection import Detector
 from .follow import Follower
 from .observability import EVENTS, FRAMES, LAST_FRAME
+from .people import People, SmallPeople
 from .pipeline import Pipeline, Step
 from .rules import Event
 from .settings import Settings
 from .store import CameraConfig, Store
+from .watch import Look, Watch
 
 log = logging.getLogger(__name__)
 PREVIEW_WIDTH = 1280  # pixels; snapshots and clips keep the camera's full size
@@ -46,6 +48,8 @@ class CameraWorker(threading.Thread):
     pool: Executor
     scanner: Callable[[np.ndarray], list[dict]] | None = None
     blur: Callable[[np.ndarray], np.ndarray] | None = None  # face blur, applied before anything else sees the frame
+    people: Callable[[], People | SmallPeople] | None = None
+    look: Look | None = None
     stop: threading.Event = field(default_factory=threading.Event)
     last_frame: float = field(default_factory=time.time)  # start "fresh" so a slow first connect isn't stale
 
@@ -65,7 +69,14 @@ class CameraWorker(threading.Thread):
     def run(self) -> None:
         cam = self.cam
         fps = self.fps = min(cam.fps, self.s.max_fps)
-        pipe = Pipeline(cam.zones, self.detector, self.s.grace_s, follower=self._follower())
+        pipe = Pipeline(
+            cam.zones,
+            self.detector,
+            self.s.grace_s,
+            follower=self._follower(),
+            people=self.people() if self.people else None,
+            watch=Watch(self.look) if self.look else None,
+        )
         follower = pipe.follower
         if follower:
             follower.set_zones(cam.zones + cam.off)
@@ -169,7 +180,7 @@ class CameraWorker(threading.Thread):
         return path.relative_to(self.s.media_dir).as_posix()
 
     def _record(self, event: Event, view: np.ndarray, crops: list[np.ndarray], stamp: str) -> int:
-        ok, note = self.confirm(event.kind, event.subject, crops)
+        ok, note = (True, "") if event.checked else self.confirm(event.kind, event.subject, crops)
         snapshot = self._path("snapshots", f"{self.cam.id}/{stamp}.jpg")
         media.write_jpeg(snapshot, view)
         event_id = self.store.insert_event(self.cam.id, event, note, self._rel(snapshot), suppressed=not ok)

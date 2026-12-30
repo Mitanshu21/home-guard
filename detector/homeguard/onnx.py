@@ -27,6 +27,11 @@ MODELS = {  # name: (url, sha256). YOLOX COCO mAP 50:95 from its README: nano 25
     # D-FINE COCO AP from its README: n 42.8, s 48.5
     "dfine-n": (f"{_EXPORTS}/dfine-n.onnx", "cdb53e030b64980076de64e708295b9000c198b8bbc8603fb0c4c5018000739d"),
     "dfine-s": (f"{_EXPORTS}/dfine-s.onnx", "efade42f6c00b9bfe498bce4c130ecd12ac852707ac71d3d15360d592d45dcdc"),
+    "siglip2": (  # SigLIP 2 base (Apache 2.0), image half in half precision: tells children from adults
+        "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/"
+        "dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_fp16.onnx",
+        "a1959f7bd3993a607e48839f6d01e25b876fe76afda301b028b78eef68aabd95",
+    ),
     "yunet": (  # OpenCV Zoo face detector (MIT), for blurring faces
         "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
         "face_detection_yunet_2023mar.onnx",

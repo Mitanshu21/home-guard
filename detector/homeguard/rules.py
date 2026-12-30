@@ -8,7 +8,7 @@ DEFAULT_DWELL = {"furniture": 3.0, "surface": 1.0, "danger": 0.5}
 
 @dataclass(frozen=True)
 class Detection:
-    subject: str  # "pet" or "baby"
+    subject: str  # "pet" or "baby"; "person" until people.py has looked
     box: Box
     conf: float = 1.0
 
@@ -39,6 +39,7 @@ class Event:
     box: Box
     conf: float
     t: float
+    checked: bool = False  # a vision model has already looked at it
 
     @property
     def kind(self) -> str:

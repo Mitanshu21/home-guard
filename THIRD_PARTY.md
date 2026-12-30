@@ -15,6 +15,7 @@ over the API's and dashboard's production npm packages and `pip-licenses` over t
 |---|---|---|
 | [D-FINE](https://github.com/Peterande/D-FINE) N and S COCO weights, exported to ONNX by `.github/workflows/export.yml` (models branch) | detecting pets and people (default: N) | Apache-2.0 |
 | [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) nano, tiny, s weights (ONNX, release 0.1.1rc0) | finding furniture for automatic zones (tiny), optional live detector | Apache-2.0 |
+| [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) base weights ([ONNX export](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX)) and phrases encoded with them (`child_text.npz`) | telling children from adults | Apache-2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | running the models | MIT |
 | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) weights | face blur (off by default) | MIT |
 | OpenCV (`opencv-python-headless`) | image processing, face detector, video decoding | Apache-2.0 (bundles LGPL FFmpeg libraries) |
@@ -46,6 +47,7 @@ Installed only when named in `DETECTOR_EXTRAS` or `pip install ".[…]"`.
 | `yolo` | Ultralytics YOLO26 and YOLO26-seg | **AGPL-3.0**: fine for the AGPL build, but home-guard's commercial licence does not cover it, so a closed product needs an Ultralytics Enterprise licence or must leave this extra out |
 | `rfdetr` | RF-DETR Nano to Large, RF-DETR Seg | Apache-2.0 (weights downloaded from Roboflow) |
 | `autozones` | Grounding DINO tiny through Hugging Face transformers, PyTorch | Apache-2.0, BSD-3-Clause |
+| `mac` | [mlx-vlm](https://github.com/Blaizzy/mlx-vlm), MLX, Hugging Face transformers; Qwen3.5 weights downloaded from Hugging Face | MIT, Apache-2.0 |
 | `claude` | Anthropic Python SDK; frames go to Anthropic's API | MIT; a paid API under Anthropic's terms |
 
 ## Media in this repository

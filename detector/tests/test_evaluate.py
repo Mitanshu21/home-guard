@@ -40,7 +40,7 @@ def test_rfdetr_maps_coco_ids_and_normalises_boxes():
     det.s = Settings()
     det._lock = threading.Lock()
     found = det(np.zeros((480, 640, 3), np.uint8))
-    assert [d.subject for d in found] == ["pet", "baby"]  # the tall person and the chair are dropped
+    assert [d.subject for d in found] == ["pet", "person", "person"]  # the chair is dropped
     assert found[0].box == (0.1, 0.1, 0.5, 0.5)
 
 

@@ -12,12 +12,9 @@ from .settings import Settings
 PETS = {"dog", "cat"}  # merged: small models often mix them up at low resolution
 
 
-def to_subject(label: str, box, baby_max_height: float) -> str | None:
-    if label in PETS:
-        return "pet"
-    if label == "person" and box[3] - box[1] <= baby_max_height:
-        return "baby"  # COCO has no baby class: a small person box is the best proxy
-    return None
+def to_subject(label: str) -> str | None:
+    """ "person" becomes "baby" or nothing in people.py: COCO has no class for children."""
+    return "pet" if label in PETS else label if label == "person" else None
 
 
 class Detector(Protocol):
@@ -36,7 +33,7 @@ class OnnxDetector:
     def __call__(self, frame: np.ndarray) -> list[Detection]:
         out = list[Detection]()
         for label, box, conf in self.model(frame, PETS | {"person"}, self.s.confidence, agnostic=True):
-            if subject := to_subject(label, box, self.s.baby_max_height):
+            if subject := to_subject(label):
                 out.append(Detection(subject, box, conf))
         return out
 
@@ -64,7 +61,7 @@ class YoloDetector:
         if boxes is None:
             return out
         for cls, conf, box in zip(boxes.cls.tolist(), boxes.conf.tolist(), boxes.xyxyn.tolist(), strict=True):
-            if subject := to_subject(self.model.names[int(cls)], box, self.s.baby_max_height):
+            if subject := to_subject(self.model.names[int(cls)]):
                 out.append(Detection(subject, tuple(box), conf))
         return out
 
@@ -89,7 +86,7 @@ class RfdetrDetector:
             found.class_id.tolist(), found.confidence.tolist(), found.xyxy.tolist(), strict=True
         ):
             box = (x1 / w, y1 / h, x2 / w, y2 / h)
-            if subject := to_subject(self.names.get(int(cls), ""), box, self.s.baby_max_height):
+            if subject := to_subject(self.names.get(int(cls), "")):
                 out.append(Detection(subject, box, conf))
         return out
 

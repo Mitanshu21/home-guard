@@ -19,6 +19,7 @@ import numpy as np
 from . import camera, media
 from .autozones import Scanner
 from .detection import DETECTORS, Detector, configure
+from .people import make_people
 from .pipeline import Pipeline
 from .rules import Detection
 from .settings import Settings
@@ -104,6 +105,7 @@ def run(
     missing = [c["id"] for c in labelled if c not in clips]
     report: dict[str, Any] = {"clips": len(clips), "missing": missing, "fps": fps, "auto_zones": auto_zones}
     report["detectors"] = {}
+    people = make_people(base)
     for spec in specs:
         s = configure(spec, base)
         detector = Timed(DETECTORS[s.detector](s))
@@ -115,7 +117,8 @@ def run(
             video = clip_dir / f"{clip['id']}.mp4"
             zones = scan(scan_frame(video, detector)) if scan else clip["zones"]
             found[clip["id"]] = zones
-            fired, length = alerts(Pipeline(media.zones_from_json(zones), detector, s.grace_s), video, fps)
+            pipe = Pipeline(media.zones_from_json(zones), detector, s.grace_s, people=people())
+            fired, length = alerts(pipe, video, fps)
             seconds += length
             per_clip[clip["id"]] = fired
             for kind, c in score(clip, fired, by_kind=auto_zones).items():

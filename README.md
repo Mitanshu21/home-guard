@@ -142,6 +142,12 @@ Measured on an M5 Pro on Dec 30, 2026, 1080p frames, median ms per frame. "Flat 
 | Native CPU, one camera | 28 ms, 129% of a core | 43 ms, 191% of a core |
 | Core ML, one camera | 34 ms, 33% of a core | 43 ms, 35% of a core |
 
+### Chewing and climbing without zones
+
+On a Mac with Apple silicon the script also turns on a local vision model (Qwen3.5 9B through MLX, a 6 GB download the first time). While a pet or child is in view and moving, it gets a close-up about once a second and is asked what the pet is biting or what the child is climbing. For a pet, a second question checks that the thing is really in its mouth. Two yes answers within six seconds raise an alert that names the thing, such as "Pet chewing or damaging the shoe" or "Baby climbing on the railing". No zone is needed and no picture leaves the Mac. `DETECTOR_PET_TOYS` lists what a pet may chew. While the model answers, it replaces the furniture zones' own chewing rule, which can't tell chewing from fidgeting.
+
+It needs about 7 GB of memory while running. For a Mac with 16 GB, set `DETECTOR_WATCH_MODEL=mlx-community/Qwen3.5-4B-MLX-4bit` (4 GB); `DETECTOR_WATCH_NATIVE=none` turns it off. Without a Mac, `DETECTOR_WATCH=ollama` asks a model served by [Ollama](https://ollama.com); that route is not measured.
+
 ## Configuration
 
 All settings are environment variables, validated at start-up (zod in the API, pydantic in the detector).
@@ -164,9 +170,14 @@ All settings are environment variables, validated at start-up (zod in the API, p
 | `DETECTOR_AUTO_DANGER` | true | Also look for stairs and stoves with Grounding DINO; needs the `autozones` extra and downloads about 700 MB from Hugging Face on the first scan. Skipped with a warning without it |
 | `DETECTOR_DEVICE` | cpu | ONNX: `cpu`, `cuda`, `tensorrt`, `openvino`, `coreml`; empty picks the fastest installed. PyTorch options: `cpu`, `cuda`, `mps` |
 | `DETECTOR_BLUR_FACES` | false | Pixelate faces before anything is stored, shown or sent ([security](docs/security.md)) |
-| `DETECTOR_CONFIRM_PROVIDER` | none | `none`, `ollama` or `claude` |
+| `DETECTOR_CHILD_CHECK` | true | Tell children from adults, legs and shoes by their looks, with SigLIP 2. `false`: use the size rule below |
+| `DETECTOR_WATCH` | none | `ollama` or `mlx`: spot chewing and climbing anywhere, without zones. [deploy/detector-mac.sh](deploy/detector-mac.sh) sets `mlx` |
+| `DETECTOR_WATCH_MODEL` | - | mlx: `mlx-community/Qwen3.5-9B-MLX-4bit` (default). Ollama: `qwen3-vl` (default) |
+| `DETECTOR_WATCH_NATIVE` | mlx | Only for `deploy/detector-mac.sh`: `none` leaves the vision model out |
+| `DETECTOR_PET_TOYS` | ball, toy, bone, treat, food, bowl, stick, leash | Things a pet may have in its mouth without an alert, separated by commas |
+| `DETECTOR_CONFIRM_PROVIDER` | none | `none`, `ollama`, `claude` or `mlx` (Mac only) |
 | `DETECTOR_CONFIRM_MODEL` | - | Ollama: `moondream` (default) or `qwen3-vl`. Claude: `claude-haiku-5-5` (default) or `claude-opus-5-6` |
-| `DETECTOR_BABY_MAX_HEIGHT` | 0.45 | A person box shorter than this fraction of the frame counts as a baby |
+| `DETECTOR_BABY_MAX_HEIGHT` | 0.45 | Only with `DETECTOR_CHILD_CHECK=false`: a person box shorter than this fraction of the frame counts as a baby |
 | `ANTHROPIC_API_KEY` | - | Only for the Claude confirm model |
 
 Per-zone settings (subjects, wait time, overlap, motion threshold, cooldown) live in the database and are edited in the dashboard or the API.
@@ -267,7 +278,7 @@ All alerts together: 7 false alarms in 4.8 minutes. Eight of the clips are negat
 
 What the misses and false alarms were:
 - **Chewing is the weak rule.** All four chewing alerts were pets lying on a sofa while their head, a hand or the camera moved. The rule is "overlaps furniture and moves for 3 s", and that can't tell chewing from fidgeting. A confirm model is the intended filter, and its accuracy isn't measured yet; a trained action model would be the real fix. No freely licensed clip of a pet chewing furniture turned up, so recall is unknown.
-- **"Baby" is a size rule.** Close-up toddlers taller than 45% of the frame count as adults and are missed (a baby on a climbing ramp, a toddler on stairs until near the top). In one clip the detector called a crouching toddler a pet. A wall camera keeps children smaller in the frame, which suits the rule better, but that is not measured.
+- **"Baby" was a size rule** when this table was measured. The child check has replaced it: scored again on Dec 30, 2026 with D-FINE-N and hand-drawn zones, climbing found went from 9 to 10 of 11, danger zone from 1 to 2 of 2, and false alarms from 8 to 7. In one clip the detector called a crouching toddler a pet.
 - **Other climbing misses:** a cat on a bookshelf in a close shot whose feet leave the frame, and a cat leaving a piano top within the 1 s wait.
 - **Other false alarms:** a baby crawling past a sofa read as climbing it, and D-FINE once called a cat on a table a person.
 
@@ -302,9 +313,9 @@ Not tested: a real phone (the browser page's camera access, HTTPS certificate tr
 
 - **Latency:** an alert waits for the zone's dwell time (0.5-3 s by default), up to one analysed frame (0.2 s at 5 fps), the optional model check and push delivery. The last two weren't measured.
 - **Missed events:** dark rooms and infrared, subjects hidden behind furniture or far from the camera, babies lying down or crawling (often not detected as a person), motion below the threshold.
-- **False alarms:** a flat image can't tell "on the table" from "behind the table", and a sitting adult can look baby-sized. Careful zones, a camera mounted high and a confirm model reduce both.
+- **False alarms:** a flat image can't tell "on the table" from "behind the table", and a small adult can pass for a child. Careful zones, a camera mounted high and a confirm model reduce both.
 - **Following zones** needs something to recognise. Zones are lost in the dark, when the camera jumps to a view it hasn't seen, or when a thing is turned so far that it looks different; they raise no alerts until they are found again. If one stays lost, delete it and draw it again. A thing carried out of the room leaves its zone behind. So far this has only been measured in simulations made from real and drawn pictures, not on hours of real moving footage.
-- **Baby detection is a size rule**, not a baby detector. Tune `DETECTOR_BABY_MAX_HEIGHT` by watching the AI view.
+- **Children are told from adults by a picture model** (SigLIP 2) that looks at each person. It was checked on 170 labelled crops from 21 clips, not on a real nursery camera, and older children may count as adults.
 
 ## Project layout
 

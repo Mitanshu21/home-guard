@@ -10,9 +10,11 @@ from . import observability
 from .autozones import Scanner
 from .confirm import make_confirmer
 from .detection import DETECTORS
+from .people import make_people
 from .privacy import FaceBlur
 from .settings import Settings
 from .store import Store
+from .watch import make_look
 from .worker import CameraWorker
 
 log = logging.getLogger(__name__)
@@ -25,6 +27,7 @@ def serve(s: Settings) -> None:
     store, detector, confirm = Store(s.database_url, s.secrets_key), DETECTORS[s.detector](s), make_confirmer(s)
     scanner = Scanner(s) if s.auto_zones else None
     blur = FaceBlur(s) if s.blur_faces else None
+    people, look = make_people(s), make_look(s)
     workers: dict[str, CameraWorker] = {}
 
     def health() -> dict:
@@ -45,13 +48,15 @@ def serve(s: Settings) -> None:
                     else:
                         workers.pop(cid).stop.set()  # removed, disabled or another address: reconnect
                 for cid in wanted.keys() - workers.keys():
-                    workers[cid] = CameraWorker(wanted[cid], s, store, detector, confirm, pool, scanner, blur)
+                    workers[cid] = CameraWorker(
+                        wanted[cid], s, store, detector, confirm, pool, scanner, blur, people, look
+                    )
                     workers[cid].start()
             for cid, w in list(workers.items()):
                 if not w.is_alive() and not w.stop.is_set():
                     log.error("camera worker died, restarting", extra={"camera": w.cam.name})
                     w.stop.set()  # ends its stream reader, which would otherwise keep decoding forever
-                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool, scanner, blur)
+                    workers[cid] = CameraWorker(w.cam, s, store, detector, confirm, pool, scanner, blur, people, look)
                     workers[cid].start()
             stopping.wait(s.reload_interval_s)
         for w in workers.values():

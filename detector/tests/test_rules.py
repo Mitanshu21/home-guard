@@ -67,10 +67,9 @@ def test_snooze_after_rejected_check():
 
 
 def test_subject_mapping():
-    assert to_subject("person", (0, 0.5, 0.2, 0.8), 0.45) == "baby"
-    assert to_subject("person", (0, 0.1, 0.2, 0.9), 0.45) is None
-    assert to_subject("cat", (0, 0.1, 0.2, 0.9), 0.45) == "pet"
-    assert to_subject("horse", (0, 0.1, 0.2, 0.9), 0.45) is None
+    assert to_subject("person") == "person"
+    assert to_subject("cat") == "pet"
+    assert to_subject("horse") is None
 
 
 def test_a_lost_zone_raises_no_alert_until_it_is_found():

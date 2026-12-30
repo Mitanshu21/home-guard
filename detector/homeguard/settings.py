@@ -30,9 +30,13 @@ class Settings(BaseSettings):
     follow_view: bool = True  # keep zones on their things when the camera or the things move
     device: str | None = None  # cpu, cuda, tensorrt, openvino, coreml or mps; None picks the fastest installed
     confidence: float = 0.35
-    baby_max_height: float = 0.45  # a person box shorter than this fraction of the frame counts as a baby
+    child_check: bool = True  # tell children from adults, legs and shoes by their looks (SigLIP 2)
+    baby_max_height: float = 0.45  # without child_check: a person shorter than this share of the frame is a baby
+    watch: Literal["none", "mlx", "ollama"] = "none"  # local vision model that spots chewing and climbing anywhere
+    watch_model: str = ""  # mlx: Qwen3.5 9B, ollama: qwen3-vl
+    pet_toys: str = "ball,toy,bone,treat,food,bowl,stick,leash"  # things a pet may have in its mouth
     blur_faces: bool = False  # pixelate faces in everything stored, shown or sent to a confirm model
-    confirm_provider: Literal["none", "claude", "ollama"] = "none"
+    confirm_provider: Literal["none", "claude", "ollama", "mlx"] = "none"
     confirm_model: str = ""
     ollama_url: str = "http://localhost:11434"
     go2rtc_rtsp: str | None = None  # e.g. rtsp://go2rtc:8554: read go2rtc restreams, one camera connection total

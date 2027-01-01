@@ -55,7 +55,7 @@ export interface HgEvent {
 export interface Channel {
   id: string;
   name: string;
-  kind: "ntfy" | "telegram" | "webhook";
+  kind: "ntfy" | "telegram" | "discord" | "slack" | "email" | "webhook";
   config: Record<string, string>;
   min_severity: "warning" | "critical";
   enabled: boolean;

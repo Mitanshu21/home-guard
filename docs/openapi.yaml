@@ -215,11 +215,13 @@ components:
       required: [name, kind, config]
       properties:
         name: { type: string }
-        kind: { type: string, enum: [ntfy, telegram, webhook] }
+        kind: { type: string, enum: [ntfy, telegram, discord, slack, email, webhook] }
         config:
           oneOf:
             - { title: ntfy, type: object, required: [topic], properties: { server: { type: string }, topic: { type: string }, token: { type: string } } }
             - { title: telegram, type: object, required: [bot_token, chat_id], properties: { bot_token: { type: string }, chat_id: { type: string } } }
+            - { title: discord or slack, type: object, required: [webhook_url], properties: { webhook_url: { type: string } } }
+            - { title: email, type: object, required: [host, to], properties: { host: { type: string }, port: { type: integer, default: 465 }, user: { type: string }, password: { type: string }, to: { type: string, format: email }, from: { type: string, format: email } } }
             - { title: webhook, type: object, required: [url], properties: { url: { type: string }, secret: { type: string } } }
         min_severity: { type: string, enum: [warning, critical], default: warning }
         enabled: { type: boolean, default: true }

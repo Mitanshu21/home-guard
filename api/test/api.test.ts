@@ -208,6 +208,23 @@ describe("channels", () => {
     const [channel] = (await api("GET", "/api/channels")).json();
     expect(channel.config).toEqual({ bot_token: "***", chat_id: "42" });
   });
+
+  it("takes Discord, Slack and email, and hides their links and password", async () => {
+    const add = async (kind: string, config: object) =>
+      (await api("POST", "/api/channels", { name: `new ${kind}`, kind, config })).statusCode;
+    expect(await add("discord", { webhook_url: "https://discord.com/api/webhooks/123/abc" })).toBe(201);
+    expect(await add("discord", { webhook_url: "https://discord.com.evil.example/api/webhooks/123/abc" })).toBe(400);
+    expect(await add("discord", { webhook_url: "https://discord.com/channels/1/2" })).toBe(400); // the channel, not its webhook
+    expect(await add("slack", { webhook_url: "https://hooks.slack.com/services/T0/B0/xyz" })).toBe(201);
+    expect(await add("slack", { webhook_url: "https://example.com/services/T0" })).toBe(400);
+    expect(await add("email", { host: "smtp.gmail.com", user: "me@example.com", password: "hunter2", to: "me@example.com" })).toBe(201);
+    expect(await add("email", { host: "smtp.gmail.com", to: "nobody" })).toBe(400);
+    const res = await api("GET", "/api/channels");
+    const config = Object.fromEntries(res.json().map((c: { kind: string; config: object }) => [c.kind, c.config]));
+    expect(config.discord).toEqual({ webhook_url: "***" });
+    expect(config.slack).toEqual({ webhook_url: "***" });
+    expect(config.email).toMatchObject({ port: 465, user: "me@example.com", password: "***" });
+  });
 });
 
 describe("api keys", () => {

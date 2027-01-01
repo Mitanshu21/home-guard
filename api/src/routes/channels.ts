@@ -8,6 +8,9 @@ const Id = z.object({ id: z.string().uuid() });
 const Channel = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ntfy"), config: channelConfigs.ntfy }),
   z.object({ kind: z.literal("telegram"), config: channelConfigs.telegram }),
+  z.object({ kind: z.literal("discord"), config: channelConfigs.discord }),
+  z.object({ kind: z.literal("slack"), config: channelConfigs.slack }),
+  z.object({ kind: z.literal("email"), config: channelConfigs.email }),
   z.object({ kind: z.literal("webhook"), config: channelConfigs.webhook }),
 ]);
 const Common = z.object({
@@ -34,7 +37,7 @@ const SAMPLE: EventRow = {
 
 /** Show which secrets are set without revealing them. */
 const redact = (config: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(config).map(([k, v]) => [k, /token|secret/.test(k) && v ? "***" : v]));
+  Object.fromEntries(Object.entries(config).map(([k, v]) => [k, /token|secret|password|webhook_url/.test(k) && v ? "***" : v]));
 
 export default async function channelRoutes(app: FastifyInstance, { sql }: Deps) {
   app.get("/api/channels", async () => {

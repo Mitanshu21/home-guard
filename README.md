@@ -37,7 +37,7 @@
 
 Step 3 needs a Mac with Apple silicon and about 7 GB of free memory (a 4 GB model is an option), or a model served by Ollama, which is not measured yet. Steps 1 and 2, the zones and the crying alert run on any x86-64 or ARM64 machine, in Docker.
 
-Every alert comes with a snapshot and an 8-second clip, as a push message (ntfy, Telegram), a signed webhook or a live event stream.
+Every alert comes with a snapshot and an 8-second clip, by ntfy, Telegram, Discord, Slack or email, a signed webhook or a live event stream. Slack gets text and a link only. [Set up alerts](docs/setup.md#alert-channels)
 
 ## Quick start
 

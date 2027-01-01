@@ -7,9 +7,7 @@ Cameras, running on a Mac, and every setting. To try home-guard first, use the [
 1. **In the Tapo app** (your step): camera → Settings → Advanced Settings → Camera Account → create a username and password. Note the camera's IP (Settings → Device Info).
 2. **In home-guard → Settings → Cameras:** add `rtsp://USER:PASS@IP:554/stream2` (`stream2` is the low-res feed, enough for detection; `stream1` is full resolution).
 3. **Open the camera.** Within a few seconds of the first picture, the detector finds the sofas, beds, chairs and tables it can see, plus stairs and stoves, and adds them as zones marked *auto*. **Keep** the ones you want so later scans leave them alone, switch off the wrong ones, and draw anything it missed, such as a balcony door. Zones follow their things live: when the camera moves or the furniture does, the zone moves along in the AI view, and alerts use its new place. A zone that can't be found is hidden from the AI view, raises no alerts, and comes back when its spot is recognised again. **Find zones again** looks for new furniture; it also re-scans every 24 hours.
-4. **Settings → Alert channels:** add [ntfy](https://ntfy.sh) (free, no account: install the app, subscribe to a long random topic and enter the same topic), Telegram (bot token from @BotFather plus your chat id) or a webhook. Press **Send test**.
-
-Anyone who knows an ntfy topic can read it, so treat the topic like a password, or self-host ntfy and set its server URL. ntfy.sh keeps attachments for about 3 hours.
+4. **Turn on alerts:** see [Alert channels](#alert-channels).
 
 ### What a zone does
 
@@ -20,6 +18,23 @@ Anyone who knows an ntfy topic can read it, so treat the topic like a password, 
 | **Danger** (stairs, stove, balcony door, open window) | a pet or child has its feet in the zone for 0.5 s | stairs and stoves with the `autozones` extra, less reliably; draw a balcony door or window yourself |
 
 These are starting values, not measured in a real home. Each zone has its own settings.
+
+## Alert channels
+
+Settings → Alert channels: pick a type, fill it in, press **Add channel**, then **Send test**. Add as many as you like; each can take all alerts or only critical ones. All of these are free.
+
+| Channel | What to do | Picture |
+|---|---|---|
+| **[ntfy](https://ntfy.sh)** (simplest) | Install the app, subscribe to a long random topic, enter the same topic. No account | yes |
+| **Telegram** | Message @BotFather, send `/newbot`, copy the token. Send your new bot any message, then get your chat id from @userinfobot | yes |
+| **Discord** | In your own server: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL | yes |
+| **Slack** | At [api.slack.com/apps](https://api.slack.com/apps): create an app, turn on Incoming Webhooks, add one to a channel, copy its link | no, text and a link |
+| **Email** | Your provider's mail server, user name and password. Gmail: `smtp.gmail.com`, your address and an [app password](https://myaccount.google.com/apppasswords), not your normal one (needs 2-step verification) | attached |
+| **Webhook** | For your own software: [events and webhooks](events.md) | yes |
+
+Anyone who knows an ntfy topic can read it, so treat the topic like a password, or self-host ntfy and set its server URL. ntfy.sh keeps attachments for about 3 hours. A Discord or Slack webhook link lets anyone post to that channel, so home-guard hides it after you save it.
+
+Email uses port 465, or 587 with STARTTLS; a password is never sent unencrypted. Links in alerts need `PUBLIC_URL`.
 
 ## Use an old phone as a camera
 

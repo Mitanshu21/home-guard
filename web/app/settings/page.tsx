@@ -5,20 +5,55 @@ import useSWR from "swr";
 import { timeAgo } from "@/components/ui";
 import { type ApiKey, api, type Camera, type Channel, fetcher } from "@/lib/api";
 
-const CHANNEL_FIELDS: Record<Channel["kind"], { key: string; label: string; secret?: boolean }[]> = {
-  ntfy: [
-    { key: "server", label: "Server (default https://ntfy.sh)" },
-    { key: "topic", label: "Topic" },
-    { key: "token", label: "Access token (optional)", secret: true },
-  ],
-  telegram: [
-    { key: "bot_token", label: "Bot token", secret: true },
-    { key: "chat_id", label: "Chat id" },
-  ],
-  webhook: [
-    { key: "url", label: "URL" },
-    { key: "secret", label: "Signing secret (optional)", secret: true },
-  ],
+type Field = { key: string; label: string; secret?: boolean; optional?: boolean };
+const CHANNELS: Record<Channel["kind"], { name: string; help: string; fields: Field[] }> = {
+  ntfy: {
+    name: "ntfy push",
+    help: "Free, no account. Install the ntfy app, subscribe to a long random topic and enter the same topic here.",
+    fields: [
+      { key: "server", label: "Server (default https://ntfy.sh)", optional: true },
+      { key: "topic", label: "Topic" },
+      { key: "token", label: "Access token (optional)", secret: true, optional: true },
+    ],
+  },
+  telegram: {
+    name: "Telegram",
+    help: "Message @BotFather, send /newbot and copy the token. Send your new bot any message, then get your chat id from @userinfobot.",
+    fields: [
+      { key: "bot_token", label: "Bot token", secret: true },
+      { key: "chat_id", label: "Chat id" },
+    ],
+  },
+  discord: {
+    name: "Discord",
+    help: "In your own server: channel settings (the gear) → Integrations → Webhooks → New Webhook → Copy Webhook URL.",
+    fields: [{ key: "webhook_url", label: "Webhook link", secret: true }],
+  },
+  slack: {
+    name: "Slack",
+    help: "At api.slack.com/apps: create an app, turn on Incoming Webhooks, add one to a channel and copy its link. Slack gets text and a link, no picture.",
+    fields: [{ key: "webhook_url", label: "Webhook link", secret: true }],
+  },
+  email: {
+    name: "Email",
+    help: "Gmail: server smtp.gmail.com, your address, and an app password from myaccount.google.com/apppasswords (needs 2-step verification), not your normal password.",
+    fields: [
+      { key: "to", label: "Send to" },
+      { key: "host", label: "Mail server" },
+      { key: "port", label: "Port (default 465)", optional: true },
+      { key: "user", label: "User name", optional: true },
+      { key: "password", label: "App password", secret: true, optional: true },
+      { key: "from", label: "From (default: the user name)", optional: true },
+    ],
+  },
+  webhook: {
+    name: "Webhook",
+    help: "For your own software: sends each event as signed JSON.",
+    fields: [
+      { key: "url", label: "URL" },
+      { key: "secret", label: "Signing secret (optional)", secret: true, optional: true },
+    ],
+  },
 };
 
 function useAction() {
@@ -141,7 +176,7 @@ function Channels() {
   const { msg, run } = useAction();
   const add = (form: FormData) =>
     run(async () => {
-      const config = Object.fromEntries(CHANNEL_FIELDS[kind].map((f) => [f.key, form.get(f.key)]).filter(([, v]) => v));
+      const config = Object.fromEntries(CHANNELS[kind].fields.map((f) => [f.key, form.get(f.key)]).filter(([, v]) => v));
       await api("/channels", { method: "POST", json: { name: form.get("name"), kind, min_severity: form.get("min_severity"), config } });
       await mutate();
     }, "Channel added.");
@@ -157,7 +192,7 @@ function Channels() {
           <div key={c.id} className="flex items-center gap-3 py-3 text-sm">
             <div className="min-w-0 flex-1">
               <div className="font-medium">
-                {c.name} <span className="text-xs text-neutral-500">{c.kind}</span>
+                {c.name} <span className="text-xs text-neutral-500">{CHANNELS[c.kind].name}</span>
               </div>
               <div className="text-xs text-neutral-500">
                 {c.min_severity === "critical" ? "Critical only" : "All alerts"} · {c.enabled ? "on" : "off"}
@@ -205,15 +240,18 @@ function Channels() {
         <label>
           <span className="label">Type</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as Channel["kind"])} className="input">
-            <option value="ntfy">ntfy push</option>
-            <option value="telegram">Telegram</option>
-            <option value="webhook">Webhook</option>
+            {(Object.keys(CHANNELS) as Channel["kind"][]).map((k) => (
+              <option key={k} value={k}>
+                {CHANNELS[k].name}
+              </option>
+            ))}
           </select>
         </label>
-        {CHANNEL_FIELDS[kind].map((f) => (
+        <p className="text-xs text-neutral-500 md:col-span-2">{CHANNELS[kind].help}</p>
+        {CHANNELS[kind].fields.map((f) => (
           <label key={f.key}>
             <span className="label">{f.label}</span>
-            <input name={f.key} type={f.secret ? "password" : "text"} autoComplete="off" className="input" />
+            <input name={f.key} type={f.secret ? "password" : "text"} required={!f.optional} autoComplete="off" className="input" />
           </label>
         ))}
         <label>

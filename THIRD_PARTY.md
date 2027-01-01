@@ -24,7 +24,7 @@ over the API's and dashboard's production npm packages and `pip-licenses` over t
 | NumPy, pydantic, requests, cryptography, prometheus-client | detector service | BSD-3-Clause, MIT, Apache-2.0 |
 | psycopg 3 | detector's PostgreSQL driver | LGPL-3.0 |
 | Fastify, zod, jose, ws | API | MIT |
-| postgres.js, bcryptjs, prom-client | API | Unlicense, BSD-3-Clause, Apache-2.0 |
+| postgres.js, bcryptjs, prom-client, Nodemailer | API | Unlicense, BSD-3-Clause, Apache-2.0, MIT-0 |
 | Next.js, React, SWR, Tailwind CSS | dashboard | MIT |
 | [go2rtc](https://github.com/AlexxIT/go2rtc) 1.11.0 | camera connections, restreaming, live view | MIT |
 | Caddy 2 | reverse proxy, local HTTPS | Apache-2.0 |

@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
+import { type AddressInfo, createServer } from "node:net";
 import type { FastifyBaseLogger } from "fastify";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { backoff, type EventRow, eventV1 } from "../src/alerts.js";
 import { type Alert, senders } from "../src/channels.js";
 import type { Sql } from "../src/db.js";
@@ -17,7 +18,8 @@ const fake = (kind: string) => async (config: unknown, alert: Alert) => {
   if (failing.has(name)) throw new Error("HTTP 503");
   sent.push({ channel: `${kind}:${name}`, alert });
 };
-const notifier = () => new Notifier(sql, testConfig(), quiet, { ntfy: fake("ntfy"), telegram: fake("telegram"), webhook: fake("webhook") });
+const notifier = () =>
+  new Notifier(sql, testConfig(), quiet, { ...senders, ntfy: fake("ntfy"), telegram: fake("telegram"), webhook: fake("webhook") });
 
 async function event(severity = "warning", snapshot: string | null = "snapshots/e1.jpg") {
   const [row] = await sql`insert into events (camera_id, zone_name, kind, subject, severity, confidence, note, snapshot)
@@ -108,6 +110,105 @@ describe("notifier", () => {
 
   it("backs off exponentially, capped at five minutes", () => {
     expect([1, 2, 3, 4, 10].map(backoff)).toEqual([5, 10, 20, 40, 300]);
+  });
+});
+
+describe("discord and slack", () => {
+  const alert: Alert = {
+    id: 7,
+    title: "Baby climbing on the chair",
+    message: "@everyone <Hall> & stairs",
+    severity: "critical",
+    subject: "baby",
+    url: "https://hg.example/events?id=7",
+    snapshot: new Uint8Array([1, 2, 3]),
+    event: {} as Alert["event"],
+  };
+  const discord = { webhook_url: "https://discord.com/api/webhooks/123/abc-DEF_1" };
+  const slack = { webhook_url: "https://hooks.slack.com/services/T0/B0/xyz" };
+  const calls: [string, RequestInit][] = [];
+  const answer = (status: number) =>
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return new Response(null, { status });
+    });
+  beforeEach(() => {
+    calls.length = 0;
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends Discord the text and the picture, and a name can't ping everyone", async () => {
+    answer(204);
+    await senders.discord(discord, alert);
+    const [url, init] = calls[0]!;
+    const form = init.body as FormData;
+    const payload = JSON.parse(String(form.get("payload_json")));
+    expect(url).toBe(discord.webhook_url);
+    expect(payload.content).toBe("**Baby climbing on the chair**\n@everyone <Hall> & stairs\nhttps://hg.example/events?id=7");
+    expect(payload.allowed_mentions).toEqual({ parse: [] });
+    expect((form.get("files[0]") as File).name).toBe("event-7.jpg");
+  });
+
+  it("sends Slack escaped text with a link", async () => {
+    answer(200);
+    await senders.slack(slack, alert);
+    expect(JSON.parse(String(calls[0]![1].body)).text).toBe(
+      "*Baby climbing on the chair*\n@everyone &lt;Hall&gt; &amp; stairs\n<https://hg.example/events?id=7|Open event>",
+    );
+  });
+
+  it("reports a refusal without giving the link away", async () => {
+    answer(404);
+    await expect(senders.discord(discord, alert)).rejects.toThrow(/^HTTP 404$/);
+    await expect(senders.slack(slack, alert)).rejects.toThrow(/^HTTP 404$/);
+  });
+});
+
+describe("email", () => {
+  /** Just enough of a mail server to take one message. Offers no encryption. */
+  const mailServer = async () => {
+    const got: string[] = [];
+    const server = createServer((socket) => {
+      let data = false;
+      socket.write("220 test\r\n");
+      socket.on("data", (chunk) => {
+        const text = String(chunk);
+        got.push(text);
+        if (data && !text.endsWith("\r\n.\r\n")) return;
+        const start = !data && text.startsWith("DATA");
+        socket.write(start ? "354 go\r\n" : text.startsWith("QUIT") ? "221 bye\r\n" : "250 ok\r\n");
+        data = start;
+      });
+      socket.on("error", () => {});
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    return { got, server, port: (server.address() as AddressInfo).port };
+  };
+  const alert: Alert = {
+    id: 7,
+    title: "Baby crying",
+    message: "Nursery",
+    severity: "critical",
+    subject: "baby",
+    snapshot: new Uint8Array([1, 2, 3]),
+    event: {} as Alert["event"],
+  };
+
+  it("sends the alert with its picture, but never a password without encryption", async () => {
+    const { got, server, port } = await mailServer();
+    try {
+      await senders.email({ host: "127.0.0.1", port, to: "mum@example.com" }, alert);
+      const mail = got.join("");
+      expect(mail).toContain("RCPT TO:<mum@example.com>");
+      expect(mail).toContain("Subject: CRITICAL: Baby crying");
+      expect(mail).toContain("filename=event-7.jpg");
+      got.length = 0;
+      const login = { host: "127.0.0.1", port, user: "me@example.com", password: "hunter2", to: "mum@example.com" };
+      await expect(senders.email(login, alert)).rejects.toThrow();
+      expect(got.join("")).not.toMatch(/AUTH|MAIL FROM/);
+    } finally {
+      server.close();
+    }
   });
 });
 

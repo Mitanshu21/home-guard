@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import nodemailer from "nodemailer";
 import { z } from "zod";
 import type { EventV1 } from "./alerts.js";
 
@@ -19,9 +20,29 @@ export function signWebhook(secret: string, id: string, timestamp: number, body:
   return `v1,${createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64")}`;
 }
 
+/** A webhook link of one service. The link itself is the secret, so it is masked like a password. */
+const link = (pattern: RegExp, example: string) => z.string().trim().regex(pattern, `Paste the whole webhook link: ${example}`);
+
 export const channelConfigs = {
   ntfy: z.object({ server: z.string().url().default("https://ntfy.sh"), topic: z.string().min(1), token: z.string().optional() }),
   telegram: z.object({ bot_token: z.string().min(1), chat_id: z.string().min(1) }),
+  discord: z.object({
+    webhook_url: link(
+      /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/,
+      "https://discord.com/api/webhooks/...",
+    ),
+  }),
+  slack: z.object({
+    webhook_url: link(/^https:\/\/hooks\.slack\.com\/services\/[\w/]+$/, "https://hooks.slack.com/services/..."),
+  }),
+  email: z.object({
+    host: z.string().trim().min(1),
+    port: z.coerce.number().int().min(1).max(65535).default(465),
+    user: z.string().trim().optional(),
+    password: z.string().optional(),
+    to: z.string().trim().email(),
+    from: z.string().trim().email().optional(), // default: the user name, which most providers insist on
+  }),
   webhook: z.object({ url: z.string().url(), secret: z.string().optional() }),
 };
 export type ChannelKind = keyof typeof channelConfigs;
@@ -60,6 +81,47 @@ export const senders: Record<ChannelKind, Sender> = {
     } else form.set("text", caption);
     const method = alert.snapshot ? "sendPhoto" : "sendMessage";
     await ok(await fetch(`https://api.telegram.org/bot${c.bot_token}/${method}`, { method: "POST", body: form, signal: timeout() }));
+  },
+
+  async discord(raw, alert) {
+    const c = channelConfigs.discord.parse(raw);
+    const content = [`**${alert.title}**`, alert.message, alert.url].filter(Boolean).join("\n").slice(0, 2000);
+    const form = new FormData();
+    form.set("payload_json", JSON.stringify({ content, allowed_mentions: { parse: [] } })); // a camera called @everyone pings nobody
+    if (alert.snapshot) form.set("files[0]", new Blob([alert.snapshot], { type: "image/jpeg" }), `event-${alert.id}.jpg`);
+    await ok(await fetch(c.webhook_url, { method: "POST", body: form, signal: timeout() }));
+  },
+
+  /** Text only: Slack's incoming webhooks take no files. The link opens the event with its snapshot and clip. */
+  async slack(raw, alert) {
+    const c = channelConfigs.slack.parse(raw);
+    const safe = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const text = [`*${safe(alert.title)}*`, safe(alert.message), alert.url && `<${alert.url}|Open event>`].filter(Boolean).join("\n");
+    const headers = { "Content-Type": "application/json" };
+    await ok(await fetch(c.webhook_url, { method: "POST", body: JSON.stringify({ text }), headers, signal: timeout() }));
+  },
+
+  async email(raw, alert) {
+    const c = channelConfigs.email.parse(raw);
+    const limit = 15_000;
+    const mail = nodemailer.createTransport({
+      host: c.host,
+      port: c.port,
+      secure: c.port === 465,
+      requireTLS: Boolean(c.password), // never send a password in the clear
+      ...(c.user && { auth: { user: c.user, pass: c.password ?? "" } }),
+      connectionTimeout: limit,
+      greetingTimeout: limit,
+      socketTimeout: limit,
+    });
+    await mail.sendMail({
+      from: { name: "home-guard", address: c.from ?? (c.user?.includes("@") ? c.user : c.to) },
+      to: c.to,
+      subject: alert.severity === "critical" ? `CRITICAL: ${alert.title}` : alert.title,
+      text: [alert.title, alert.message, alert.url].filter(Boolean).join("\n"),
+      priority: alert.severity === "critical" ? "high" : "normal",
+      attachments: alert.snapshot ? [{ filename: `event-${alert.id}.jpg`, content: Buffer.from(alert.snapshot) }] : [],
+    });
   },
 
   async webhook(raw, alert) {

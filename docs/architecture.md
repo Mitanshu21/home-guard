@@ -16,7 +16,7 @@ flowchart LR
   det -- insert event --> pg
   det -- write --> media
   pg -- LISTEN/NOTIFY --> api
-  api -- push with snapshot --> phone["ntfy · Telegram · signed webhook"]
+  api -- push with snapshot --> phone["ntfy · Telegram · Discord · Slack · email · signed webhook"]
   api -- SSE event stream --> client["NVR / vendor cloud<br/>(API key)"]
   api -- read --> media
   api -- MSE websocket --> go2rtc

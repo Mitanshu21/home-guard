@@ -8,7 +8,7 @@ deciding whether to put it in front of real cameras.
 | Data | Default | Leaves only when |
 |---|---|---|
 | Video, frames, clips | stays on the box | never; live view goes through the authenticated API |
-| Alert snapshot (one JPEG) | stays | an alert channel is on: ntfy, Telegram or a webhook you set |
+| Alert snapshot (one JPEG) | stays | an alert channel is on: ntfy, Telegram, Discord, email or a webhook you set. Slack gets the text only |
 | Sound | checked for crying in memory and dropped after 30 s; the clip of a crying alert keeps its few seconds. Off with `DETECTOR_CRY_ALERTS=false` | never |
 | 3 cropped frames per candidate alert | stays | `DETECTOR_CONFIRM_PROVIDER=claude` |
 | Faces | kept | `DETECTOR_BLUR_FACES=true` pixelates them before anything is stored, shown or sent |

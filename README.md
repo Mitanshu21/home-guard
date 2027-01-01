@@ -37,7 +37,7 @@
 
 Step 3 needs a Mac with Apple silicon and about 7 GB of free memory (a 4 GB model is an option), or a model served by Ollama, which is not measured yet. Steps 1 and 2, the zones and the crying alert run on any x86-64 or ARM64 machine, in Docker.
 
-Every alert comes with a snapshot and an 8-second clip, by ntfy, Telegram, Discord, Slack or email, a signed webhook or a live event stream. Slack gets text and a link only. [Set up alerts](docs/setup.md#alert-channels)
+Every alert comes with a snapshot and an 8-second clip stored on your computer. Receive alerts by ntfy, Telegram, Discord, Slack or email, a signed webhook or a live event stream. Enabled alert channels can send a snapshot or a link to the destination you choose; Slack gets text and a link only. [Set up alerts](docs/setup.md#alert-channels)
 
 ## Quick start
 
@@ -76,7 +76,7 @@ Open http://localhost:8080 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` fro
 | **Events out** | Versioned JSON by [signed webhook](docs/events.md) (Standard Webhooks) or server-sent events; REST API with API keys and an [OpenAPI 3.1 spec](docs/openapi.yaml) |
 | **Speed** | Finding pets and people takes 30 ms a frame on a 4-core x86 server and 61 ms on a 4-core ARM one, CPU only; a lighter model takes 4 and 13 ms: [details](docs/detectors.md#speed). The child check and vision model come on top |
 | **Your own model** | Any D-FINE- or YOLOX-format `.onnx` file loads by path, without code changes |
-| **Privacy** | Video stays on the box unless you turn on the Claude check. Optional face blur; camera passwords encrypted: [threat model](docs/security.md) |
+| **Privacy** | Detection and recordings stay local by default. Enabled alert channels can send snapshots or links off-device; the optional Claude check sends selected cropped frames off-device. Optional face blur; camera passwords encrypted: [threat model](docs/security.md) |
 | **Operations** | Docker Compose, PostgreSQL outbox with retries, Prometheus metrics, health checks; CI runs tests, the whole stack, and secret and dependency scans |
 
 **Not there yet:** results on footage from real homes, more than one account, ONVIF discovery, and a build that runs on the camera itself.

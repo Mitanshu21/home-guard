@@ -60,7 +60,10 @@ def zones_from(found: list[Found]) -> list[dict]:
         pts = [[round(x, 3), round(y, 3)] for x, y in points]
         if len(pts) >= 3:
             seen[name] = seen.get(name, 0) + 1
-            zones.append({"name": f"{name} {seen[name]}" if seen[name] > 1 else name, "kind": kind, "points": pts})
+            # A baby wriggling on the bed is not chewing it, and the chewing rule can't tell
+            subjects = ["pet"] if kind == "furniture" else ["pet", "baby"]
+            name = f"{name} {seen[name]}" if seen[name] > 1 else name
+            zones.append({"name": name, "kind": kind, "points": pts, "subjects": subjects})
 
     for f in sorted(found, key=lambda f: -f.conf):
         if f.label in CHEW:

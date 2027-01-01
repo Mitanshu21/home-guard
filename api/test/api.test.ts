@@ -1,4 +1,4 @@
-import { mkdir, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Sql } from "../src/db.js";
@@ -145,6 +145,22 @@ describe("cameras and zones", () => {
     const [cam] = await sql<{ scan_requested: boolean }[]>`select scan_requested from cameras where id = ${cameraId}`;
     expect(cam?.scan_requested).toBe(true);
     await sql`delete from zones where id = ${auto?.id ?? ""}`;
+  });
+
+  it("stops automatic sofas and beds stored earlier from watching babies, but leaves the user's zones", async () => {
+    await sql`insert into zones (camera_id, name, kind, points, source) values
+      (${cameraId}, 'old bed', 'furniture', '[[0,0],[1,0],[1,1]]', 'auto'),
+      (${cameraId}, 'old chair', 'surface', '[[0,0],[1,0],[1,1]]', 'auto'),
+      (${cameraId}, 'old sofa', 'furniture', '[[0,0],[1,0],[1,1]]', 'manual')`;
+    const migration = new URL("../../db/migrations/007_auto_furniture_pets_only.sql", import.meta.url);
+    await sql.unsafe(await readFile(migration, "utf8"));
+    const rows = await sql`select name, subjects from zones where name like 'old %' order by name`;
+    expect(rows.map((r) => [r.name, r.subjects])).toEqual([
+      ["old bed", ["pet"]],
+      ["old chair", ["pet", "baby"]],
+      ["old sofa", ["pet", "baby"]],
+    ]);
+    await sql`delete from zones where name like 'old %'`;
   });
 
   it("shows crying, which has no zone, and offers it only for events", async () => {

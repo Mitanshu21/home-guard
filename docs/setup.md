@@ -16,7 +16,7 @@ Anyone who knows an ntfy topic can read it, so treat the topic like a password, 
 | Zone | Alerts when | Found automatically |
 |---|---|---|
 | **Climbing** (table top, chair seat, shelf) | a pet or child has its feet in the zone for 1 s | chairs and tables |
-| **Chewing** (sofa, bed) | a pet or child overlaps the zone and keeps moving for 3 s. For pets, the vision model takes over where it runs | sofas and beds |
+| **Chewing** (sofa, bed) | a pet or child overlaps the zone and keeps moving for 3 s. For pets, the vision model takes over where it runs | sofas and beds, for pets only: a baby moving on a bed is not chewing it |
 | **Danger** (stairs, stove, balcony door, open window) | a pet or child has its feet in the zone for 0.5 s | stairs and stoves with the `autozones` extra, less reliably; draw a balcony door or window yourself |
 
 These are starting values, not measured in a real home. Each zone has its own settings.

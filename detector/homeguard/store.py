@@ -102,9 +102,9 @@ class Store:
             for z in fresh:
                 name = z["name"] if z["name"] not in taken else f"{z['name']} (auto)"
                 self._conn.execute(
-                    "insert into zones (camera_id, name, kind, points, source, drawn_at) "
-                    "values (%s, %s, %s, %s, 'auto', to_timestamp(%s))",
-                    (camera_id, name, z["kind"], Jsonb(z["points"]), seen_at),
+                    "insert into zones (camera_id, name, kind, points, subjects, source, drawn_at) "
+                    "values (%s, %s, %s, %s, %s, 'auto', to_timestamp(%s))",
+                    (camera_id, name, z["kind"], Jsonb(z["points"]), z["subjects"], seen_at),
                 )
             self._conn.execute(
                 "update cameras set zones_scanned_at = now(), scan_requested = false where id = %s", (camera_id,)

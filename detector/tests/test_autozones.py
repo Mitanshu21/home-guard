@@ -21,6 +21,8 @@ def test_furniture_becomes_chewing_and_climbing_zones_with_unique_names():
         ("sofa", "furniture"),
         ("chair top 2", "surface"),
     ]
+    # a baby moving on a bed or sofa is not chewing it
+    assert [z["subjects"] for z in zones] == [["pet", "baby"], ["pet"], ["pet", "baby"]]
     assert zones_from([Found("stairs", CHAIR, 0.6)])[0]["kind"] == "danger"
 
 
